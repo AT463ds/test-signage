@@ -235,8 +235,8 @@
   .sl-item{position:absolute;left:0;top:0;right:0;bottom:96px;display:flex;align-items:center;justify-content:center;padding:28px 28px 0;
     transform:translateX(105%);visibility:hidden;transition:none;}
   /* 切替はスクロール（右から入り、左へ抜ける） */
-  .sl-item.on{transform:none;visibility:visible;transition:transform .9s cubic-bezier(.45,0,.2,1);}
-  .sl-item.out{transform:translateX(-105%);visibility:visible;transition:transform .9s cubic-bezier(.45,0,.2,1);}
+  .sl-item.on{transform:none;visibility:visible;transition:transform 2.7s cubic-bezier(.45,0,.2,1);}
+  .sl-item.out{transform:translateX(-105%);visibility:visible;transition:transform 2.7s cubic-bezier(.45,0,.2,1);}
   .sl-item.now{transition:none;}
   .sl-item img,.sl-item canvas{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;background:#fff;box-shadow:0 12px 30px rgba(0,0,0,.45);}
   .sl-cap{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;gap:20px;padding:0 40px;color:var(--ivory);z-index:2;}
@@ -556,7 +556,7 @@ function renderHomePreviews(step){
       box.querySelectorAll('.pv-row.leaving').forEach(r=>r.remove());
       oldRow.classList.add('leaving');
       box.insertBefore(row, oldRow.nextSibling);
-      const opt = {duration: 800, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'};
+      const opt = {duration: 2400, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'};
       const out = oldRow.animate([{transform:'translateX(0)'},{transform:'translateX(calc(-100% - 16px))'}], opt);
       row.animate([{transform:'translateX(calc(100% + 16px))'},{transform:'translateX(0)'}], opt);
       out.finished.then(()=>oldRow.remove(), ()=>oldRow.remove());
