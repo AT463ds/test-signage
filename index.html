@@ -1431,6 +1431,12 @@ function showSlide(n){
   const prev = slIndex;
   slIndex = (n + items.length) % items.length;
   const first = prev < 0 || prev >= items.length;
+  const inc = items[slIndex];
+  if(!first){
+    // 入ってくる1枚は、いったん右側の待機位置へ瞬時に戻してから流す（左右の交錯を防ぐ）
+    inc.classList.remove('on','out'); inc.classList.add('now');
+    void inc.offsetWidth;
+  }
   items.forEach((it,i)=>{
     it.classList.toggle('now', first);
     it.classList.toggle('out', !first && i===prev && i!==slIndex);
