@@ -28,6 +28,6 @@
 /* スライド枠：左上にサンタとトナカイ、右上に月、下に雪景色・もみの木・雪だるま */
 .sl-frame{ background-image:url("img/frame_left.svg"), url("img/frame_right.svg");
   background-repeat:no-repeat; background-position:left 18px bottom 92px, right 18px bottom 92px; background-size:auto calc(100% - 120px); }
-/* メニューボタンの上に積もった雪 */
-.tile.link::after{ content:""; position:absolute; top:-7px; left:14px; right:14px; height:22px;
+/* メニューボタンの上に積もった雪（一段目の2つだけ。二段目・三段目は色のみ） */
+#homeGrid > .tile.link:nth-child(-n+2)::after{ content:""; position:absolute; top:-7px; left:14px; right:14px; height:22px;
   background:url("img/tile_snow.svg") 0 0 / 100% 100% no-repeat; pointer-events:none; }
