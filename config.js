@@ -6,7 +6,7 @@
    ========================================================= */
 window.SIGNAGE_CONFIG = {
   // ★ Google Apps Script のウェブアプリのURL（…/exec で終わるもの）を貼り付けます
-  api: '',
+  api: 'https://script.google.com/macros/s/AKfycbzMTDfDhxemjvmLWDjr_pnVFAOu3SnlkMkJETTL5xnmR7wnxZNvGphzCqM6LA545kE0/exec',
   // 運行情報の路線（Code.gs の RAIL_LINES と同じ順番にします）
   // code・color・shape は路線マークの既定値。ODPT の路線情報（路線記号・路線色）が取れればそちらを使います。
   // shape：'circle'＝丸（都営地下鉄の形）、'square'＝角丸の四角（JR東日本の形）
