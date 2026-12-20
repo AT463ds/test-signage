@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<!-- セキュリティ：読み込み・通信できる相手を、サイネージが使うサービスだけに限定 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com https://www.jma.go.jp https://cdn.jsdelivr.net https://unpkg.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>アトラス志村三丁目 デジタルサイネージ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0B1426;
+    --navy:#12203A;
+    --navy-mid:#1D2F52;
+    /* 季節などで変える色（theme.css で上書きします） */
+    --bar-bg:#12203A;        /* 上部バーの色 */
+    --bar-line:#B8975A;      /* 上部バーの下線 */
+    --tile-a:#1D2F52;        /* メニューボタンの色（左上） */
+    --tile-b:#12203A;        /* メニューボタンの色（右下） */
+    --tile-line:rgba(217,194,143,.55);  /* メニューボタンの内側の線 */
+    --tile-accent:#D9C28F;   /* 「ひらく」の色 */
+    --ivory:#F6F2EA;
+    --paper:#FFFDF8;
+    --gold:#B8975A;
+    --gold-soft:#D9C28F;
+    --ink:#1E2430;
+    --muted:#3E4450;
+    --line:#E2DACA;
+    --mita:#0079C2;
+    --bg-opacity:.18;      /* 背景写真の濃さ（CONFIGで設定） */
+    --panel-opacity:.88;   /* パネル（ボタン・カード）の不透明度（CONFIGで設定） */
+    --ok:#2F7D52;
+    --ok-bg:#E3F1E8;
+    --warn:#A8651B;
+    --warn-bg:#FBEBD2;
+    --bad:#A6362C;
+    --bad-bg:#F6E0DC;
+    --serif:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;
+    --sans:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;width:100%;height:100%;background:var(--ivory);overflow:hidden;
+    font-family:var(--sans);color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+  button{font-family:inherit;}
+
+  /* 1920x1080 の固定ステージを画面に合わせて拡縮 */
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;
+    background:transparent;overflow:hidden;z-index:1;}
+
+  /* ===== 上部バー ===== */
+  #topbar{position:absolute;left:0;top:0;width:1920px;height:132px;background-color:var(--bar-bg);background-size:cover;background-position:center;
+    color:var(--ivory);display:flex;align-items:center;padding:0 56px;border-bottom:3px solid var(--bar-line);z-index:20;}
+  .brand{display:flex;align-items:center;gap:22px;min-width:0;}
+  .brand-mark{width:64px;height:64px;border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .brand-mark svg{width:34px;height:34px;}
+  button.brand-mark{background:transparent;padding:0;cursor:pointer;font:inherit;}
+  button.brand-mark:active{transform:scale(.94);background:rgba(217,194,143,.18);}
+  .brand-name{font-family:var(--serif);font-size:38px;font-weight:600;letter-spacing:.06em;line-height:1.1;white-space:nowrap;}
+  .brand-addr{margin-top:6px;font-size:18px;color:#AEB9CE;letter-spacing:.04em;}
+  .bar-right{margin-left:auto;display:flex;align-items:center;gap:0;}
+  .bar-block{display:flex;align-items:center;gap:18px;padding:0 24px;min-height:84px;border-left:1px solid rgba(217,194,143,.28);}
+  .bar-block:first-child{border-left:none;}
+  .wx-box{display:flex;align-items:center;gap:6px;line-height:1.2;}
+  .wx-loc{font-size:20px;font-weight:700;color:var(--ivory);width:68px;line-height:1.35;letter-spacing:.02em;white-space:nowrap;}
+  .wx-slots{display:flex;gap:0;}
+  .wx-slot{width:120px;text-align:center;padding:0;border-left:1px solid rgba(217,194,143,.2);}
+  .wx-t{font-size:20px;font-weight:700;color:var(--ivory);white-space:nowrap;}
+  .wx-t small{font-size:15px;font-weight:500;color:#AEB9CE;margin-left:4px;}
+  .wx-i{width:44px;height:40px;margin:2px auto 0;padding:0 2px;border-radius:10px;}
+  /* アイコンの下地はタイトルバーと同じ色（下地を付けたいときは tone-sun 等に background を指定） */
+  .wx-i[class*="tone-"]{background:transparent;}
+  .wx-lv{display:flex;justify-content:center;gap:3px;height:5px;margin:1px 0 3px;}
+  .wx-lv i{width:9px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);}
+  .wx-lv.dots i{width:4px;height:4px;border-radius:50%;}
+  .wx-lv.dots i.on{background:#93A0B6;}
+  .wx-i svg{width:100%;height:100%;overflow:visible;}
+  .wx-tp{font-size:22px;font-weight:700;color:var(--ivory);font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .wx-tp i{font-style:normal;color:#8FB6E6;}
+  .wx-tp small{font-size:15px;font-weight:500;color:#AEB9CE;}
+  .wx-p{font-size:16px;color:#C4CCDC;margin-top:0;}
+  /* 運行情報（複数路線） */
+  .rail-list{display:grid;grid-template-columns:auto auto;column-gap:12px;row-gap:5px;align-items:center;}
+  .mita-badge{display:flex;align-items:center;gap:6px;color:#fff;font-weight:700;font-size:15px;white-space:nowrap;letter-spacing:.04em;}
+  /* 路線マーク（ODPT の路線記号・路線色から描画） */
+  .rmark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-family:Arial,'Helvetica Neue',sans-serif;font-weight:700;line-height:1;letter-spacing:0;}
+  .rmark.circle{border-radius:50%;background:#fff;color:#1E2430;border:solid currentColor;}
+  .rmark.square{border-radius:22%;color:#fff;}
+  /* フッター（2行）：1行目＝出典、2行目＝コピーライト */
+  #footbar{position:absolute;left:0;top:1022px;width:1920px;height:58px;background:rgba(250,248,242,.82);border-top:1px solid var(--line);z-index:5;pointer-events:none;}
+  #credit{position:absolute;left:0;top:1026px;width:1920px;height:30px;display:flex;align-items:center;justify-content:center;gap:28px;padding:0 40px;
+    font-size:15px;color:#5A606C;letter-spacing:.02em;white-space:nowrap;overflow:hidden;z-index:6;border:0;background:transparent;font-family:inherit;cursor:pointer;}
+  #credit b{font-weight:700;color:#3E4450;}
+  #copyright{position:absolute;left:0;top:1056px;width:1920px;height:20px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#5A606C;letter-spacing:.01em;white-space:nowrap;z-index:6;pointer-events:none;}
+  #credit .cr-btn{margin-left:8px;padding:3px 14px;border:1.5px solid var(--navy);border-radius:999px;color:var(--navy);font-weight:700;background:rgba(255,253,248,.9);}
+  #page-license .subbar{width:1920px;padding:0 56px;}
+  .lc-scroll{position:absolute;left:0;top:112px;width:1920px;bottom:56px;overflow-y:auto;padding:32px 56px 40px;}
+  .lc-cols{columns:2;column-gap:40px;}
+  .lc-sec{break-inside:avoid;background:rgba(255,253,248,var(--panel-opacity));border:1.5px solid var(--line);border-radius:18px;padding:20px 26px;margin:0 0 24px;}
+  .lc-sec h3{margin:0 0 10px;font-family:var(--serif);font-size:24px;color:var(--navy);}
+  .lc-sec p{margin:0 0 8px;font-size:17px;line-height:1.7;color:var(--ink);}
+  .lc-sec .wx-legend{display:flex;flex-wrap:wrap;gap:10px 10px;}
+  .lc-sec .wx-legend span{display:flex;flex-direction:column;align-items:center;width:88px;gap:4px;}
+  .lc-sec .wx-legend .ic{display:block;background:var(--navy);border-radius:12px;padding:6px 10px 2px;}
+  .lc-sec .wx-legend .wx-i{display:block;}
+  .lc-sec .wx-legend .wx-lv i{background:rgba(255,255,255,.16);}
+  .lc-sec .wx-legend em{font-style:normal;font-size:14px;font-weight:700;color:var(--navy);text-align:center;line-height:1.3;}
+  .lc-sec .url{font-family:Arial,sans-serif;font-size:15px;color:#2C4A7A;word-break:break-all;}
+  .mita-status{font-size:17px;font-weight:700;padding:3px 14px;border-radius:999px;display:flex;align-items:center;gap:8px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;}
+  .mita-status::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;flex-shrink:0;}
+  .mita-status.ok{background:var(--ok-bg);color:var(--ok);}
+  .mita-status.warn{background:var(--warn-bg);color:var(--warn);}
+  .mita-status.bad{background:var(--bad-bg);color:var(--bad);}
+  .mita-status.none{background:rgba(255,255,255,.12);color:#C4CCDC;}
+  .mita-note{font-size:13px;color:#AEB9CE;margin-top:4px;line-height:1.2;}
+  .clock{text-align:right;}
+  .clock-time{font-size:64px;font-weight:700;letter-spacing:.02em;line-height:1;color:var(--gold-soft);font-variant-numeric:tabular-nums;}
+  .clock-date{white-space:nowrap;margin-top:6px;font-size:22px;color:#C4CCDC;letter-spacing:.05em;}
+
+  /* ===== ページ共通 ===== */
+  #bg{position:fixed;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;opacity:0;z-index:0;transition:opacity .6s ease;pointer-events:none;}
+  #bg.on{opacity:var(--bg-opacity);}
+  /* 左半分：メニュー・各ページ ／ 右半分：イベントのスライドショー */
+  .page{position:absolute;left:0;top:132px;width:768px;height:948px;display:none;}
+  .page.active{display:block;}
+
+  /* ===== メニュー（初期画面・コミュニティ） ===== */
+  .menu-grid{position:absolute;left:40px;right:16px;top:40px;bottom:62px;display:grid;
+    grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:20px;}
+  .tile{position:relative;border-radius:22px;padding:24px 26px;display:flex;flex-direction:column;justify-content:center;}
+  .tile-title{font-family:var(--serif);font-size:48px;font-weight:600;letter-spacing:.04em;line-height:1.25;}
+  /* 文字のみ（リンクなし） */
+  .tile.text-only{background:rgba(255,253,248,var(--panel-opacity));border:1.5px solid var(--line);color:#6B717D;justify-content:center;}
+  .tile.text-only .tile-title{font-size:28px;color:#6B717D;white-space:nowrap;}
+  /* リンクあり */
+  .tile.link{background:linear-gradient(150deg,color-mix(in srgb, var(--tile-a) calc(var(--panel-opacity)*100%), transparent) 0%,color-mix(in srgb, var(--tile-b) calc(var(--panel-opacity)*100%), transparent) 70%);color:var(--ivory);
+    border:none;cursor:pointer;text-align:left;box-shadow:0 18px 40px -18px rgba(11,20,38,.55);
+    transition:transform .16s ease, filter .16s ease;}
+  .tile.link::before{content:"";position:absolute;inset:12px;border:1.5px solid var(--tile-line);border-radius:19px;pointer-events:none;}
+  .tile.link:active{transform:scale(.97);filter:brightness(1.12);}
+  .tile.link .tile-title{font-size:32px;color:var(--ivory);letter-spacing:0;white-space:nowrap;}
+  .tile.link .tile-sub{margin-top:8px;font-size:17px;color:#C9D1E2;letter-spacing:.04em;}
+  .tile.link .go{position:absolute;right:24px;top:22px;display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:var(--tile-accent);letter-spacing:.06em;}
+  .tile.link .go i{width:48px;height:48px;border-radius:50%;border:2px solid var(--tile-accent);display:flex;align-items:center;justify-content:center;}
+  .tile.link .go svg{width:30px;height:30px;}
+  /* プレビュー付きのボタン：上にタイトル、下にプレビュー */
+  .tile.link.has-pv{justify-content:flex-start;padding:30px 26px 24px;}
+  .tile.link.has-pv .go{font-size:0;gap:0;top:20px;right:22px;}
+  .tile.link.has-pv .go i{width:44px;height:44px;}
+  .tile.link.has-pv .tile-title{font-size:28px;}
+  .tile.link.has-pv .tile-sub{margin-top:4px;font-size:15px;}
+  .tile-pv{position:absolute;left:26px;right:26px;bottom:24px;top:108px;pointer-events:none;}
+  .pv-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:100%;}
+  .pv-cell{border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;}
+  .pv-cell.on{background:#ECE7DA;}
+  .pv-cell img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;}
+  .pv-ph{font-size:14px;font-weight:700;color:#6B717D;}
+  .pv-empty{height:100%;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px dashed rgba(217,194,143,.35);color:#AEB9CE;font-size:16px;}
+  .pv-count{position:absolute;right:6px;bottom:6px;background:rgba(11,20,38,.82);color:#F6F2EA;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;}
+  .pv-rails{display:flex;flex-direction:column;justify-content:space-evenly;height:100%;}
+  .pv-rail{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .pv-rname{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--ivory);white-space:nowrap;}
+  .pv-rst{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#E6EAF2;white-space:nowrap;}
+  .pv-allok{height:100%;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px dashed rgba(217,194,143,.35);color:#AEB9CE;font-size:18px;font-weight:700;}
+  .pv-allok.ok{border:none;background:var(--ok-bg);color:var(--ok);}
+  .pv-rst.ok{background:var(--ok-bg);color:var(--ok);}
+  .pv-rst.warn{background:var(--warn-bg);color:var(--warn);}
+  .pv-rst.bad{background:var(--bad-bg);color:var(--bad);}
+  /* タッチ操作：ボタン全体で反応（指が少し動いても反応） */
+  [data-go]{touch-action:manipulation;}
+
+  /* ===== サブヘッダー（戻る・タイトル） ===== */
+  .subbar{position:absolute;left:0;top:0;width:768px;height:112px;display:flex;align-items:center;gap:14px;padding:0 16px 0 40px;
+    border-bottom:1.5px solid var(--line);background:rgba(255,253,248,var(--panel-opacity));}
+  .btn{display:flex;align-items:center;gap:10px;height:68px;padding:0 22px;border-radius:999px;font-size:25px;font-weight:700;cursor:pointer;
+    border:2px solid var(--navy);background:var(--paper);color:var(--navy);transition:transform .14s ease, filter .14s ease;}
+  .btn:active{transform:scale(.96);filter:brightness(.94);}
+  .btn svg{width:30px;height:30px;flex-shrink:0;}
+  .btn.solid{background:var(--navy);color:var(--ivory);}
+  .sub-title{font-family:var(--serif);font-size:30px;white-space:nowrap;font-weight:600;color:var(--navy);letter-spacing:.05em;}
+  .sub-crumb{display:none;}
+
+  .menu-grid.under-sub{top:160px;bottom:48px;}
+
+  /* ===== マンションイベント（プレビュー一覧） ===== */
+  .ev-scroll{position:absolute;left:0;top:112px;width:768px;bottom:56px;overflow-y:auto;padding:28px 16px 40px 40px;}
+  .ev-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;}
+  .ev-card{background:rgba(255,253,248,var(--panel-opacity));border:1.5px solid var(--line);border-radius:24px;overflow:hidden;cursor:pointer;
+    box-shadow:0 14px 30px -20px rgba(11,20,38,.5);transition:transform .16s ease;display:flex;flex-direction:column;}
+  .ev-card:active{transform:scale(.97);}
+  .ev-thumb{position:relative;height:360px;background:#ECE7DA;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;}
+  .ev-thumb img, .ev-thumb canvas{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;}
+  .ev-thumb .ph{align-self:center;color:var(--muted);font-size:24px;}
+  .ev-kind{position:absolute;left:16px;top:16px;background:rgba(18,32,58,.88);color:var(--ivory);font-size:18px;font-weight:700;padding:6px 14px;border-radius:999px;letter-spacing:.08em;}
+  .ev-cap{padding:18px 20px 22px;}
+  .ev-name{font-size:23px;font-weight:700;color:var(--navy);line-height:1.4;}
+  .ev-date{margin-top:6px;font-size:18px;color:var(--muted);letter-spacing:.04em;}
+  .ev-empty{padding:120px 0;text-align:center;font-size:30px;color:var(--muted);line-height:1.8;}
+
+  /* ===== 生活・公共サービス：電車の運行情報 ===== */
+  /* 運行情報ページは画面全体を使う（右側のスライドショーは隠す） */
+  #stage.full #slides{display:none;}
+  /* 初期画面：メニューを左右に3つずつ並べ、スライドショーを真ん中に */
+  #page-home{width:1920px;}
+  #homeGrid{right:40px;grid-template-columns:360px 1fr 360px;}
+  #homeGrid > :nth-child(odd){grid-column:1;}
+  #homeGrid > :nth-child(even){grid-column:3;}
+  #stage.home #slides{left:424px;width:1072px;padding:40px 0 62px;}
+  #page-transit,#page-license{width:1920px;}
+  #page-transit .subbar{width:1920px;padding:0 56px;}
+  .tr-scroll{position:absolute;left:0;top:112px;width:1920px;bottom:56px;overflow-y:auto;padding:40px 56px 40px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:28px;align-content:start;align-items:start;}
+  .tr-foot{grid-column:1/-1;}
+  .tr-card{border-radius:20px;padding:22px 26px;border:2px solid var(--line);background:rgba(255,253,248,var(--panel-opacity));color:var(--ink);}
+  .tr-card.warn{background:var(--warn-bg);border-color:#E3B56E;color:#5E3A0E;}
+  .tr-card.bad{background:var(--bad-bg);border-color:#D9897F;color:#5C1D17;}
+  .tr-top{display:flex;align-items:center;gap:16px;}
+  .tr-line{display:flex;align-items:center;gap:12px;color:var(--navy);font-weight:700;font-size:26px;white-space:nowrap;}
+  .tr-st{font-size:28px;font-weight:700;}
+  .tr-card.ok .tr-st{color:var(--ok);} .tr-card.none .tr-st{color:var(--muted);}
+  .tr-time{margin-left:auto;font-size:17px;opacity:.75;white-space:nowrap;}
+  .tr-facts{margin-top:14px;display:grid;grid-template-columns:auto 1fr;column-gap:18px;row-gap:6px;font-size:21px;}
+  .tr-facts dt{font-weight:700;opacity:.8;} .tr-facts dd{margin:0;font-weight:700;}
+  .tr-text{margin-top:12px;font-size:20px;line-height:1.6;}
+  .tr-foot{font-size:16px;color:var(--muted);line-height:1.7;padding:4px 4px 0;}
+  .tr-foot p{margin:0 0 6px;}
+
+  /* ===== 右半分：スライドショー ===== */
+  #slides{position:absolute;left:768px;top:132px;width:1152px;height:948px;padding:40px 48px 62px 24px;z-index:5;display:flex;flex-direction:column;}
+  .sl-frame{position:relative;width:100%;flex:1;min-height:0;border-radius:24px;overflow:hidden;cursor:pointer;
+    background:color-mix(in srgb, var(--slide-bg, var(--tile-b)) calc(var(--panel-opacity)*100%), transparent);box-shadow:0 18px 40px -18px rgba(11,20,38,.55);}
+  .sl-frame::before{content:"";position:absolute;inset:12px;border:1.5px solid rgba(217,194,143,.55);border-radius:15px;pointer-events:none;z-index:3;}
+  .sl-item{position:absolute;left:0;top:0;right:0;bottom:96px;display:flex;align-items:center;justify-content:center;padding:28px 28px 0;
+    opacity:0;transition:opacity 1s ease;}
+  .sl-item.on{opacity:1;}
+  .sl-item img,.sl-item canvas{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;background:#fff;box-shadow:0 12px 30px rgba(0,0,0,.45);}
+  .sl-cap{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;gap:20px;padding:0 40px;color:var(--ivory);z-index:2;}
+  .sl-cat{flex-shrink:0;background:var(--gold-soft);color:var(--navy-deep);font-size:20px;font-weight:700;padding:6px 16px;border-radius:999px;letter-spacing:.04em;white-space:nowrap;}
+  .sl-cat:empty{display:none;}
+  .sl-count{margin-left:auto;flex-shrink:0;font-size:20px;color:#C9D1E2;}
+  .sl-count:empty{display:none;}
+  .sl-title{font-family:var(--serif);font-size:32px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .sl-date{font-size:20px;color:#C9D1E2;white-space:nowrap;}
+  .sl-dots{margin-left:auto;display:flex;gap:10px;flex-shrink:0;}
+  .sl-dots i{width:12px;height:12px;border-radius:50%;background:rgba(217,194,143,.35);}
+  .sl-dots i.on{background:var(--gold-soft);}
+  .sl-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#C9D1E2;font-size:26px;line-height:1.8;}
+
+  /* ===== 全画面ビューア ===== */
+  #viewer{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#070C16;z-index:50;display:none;}
+  #viewer.open{display:block;}
+  .v-head{position:absolute;left:0;top:0;width:1920px;height:116px;display:flex;align-items:center;gap:24px;padding:0 40px;
+    background:linear-gradient(180deg,rgba(7,12,22,.95),rgba(7,12,22,0));z-index:3;}
+  .v-title{font-family:var(--serif);font-size:36px;color:var(--ivory);font-weight:600;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1000px;}
+  .v-count{font-size:22px;color:#AEB9CE;}
+  .v-cat{flex-shrink:0;background:var(--gold-soft);color:var(--navy-deep);font-size:22px;font-weight:700;padding:8px 18px;border-radius:999px;letter-spacing:.04em;white-space:nowrap;}
+  .v-cat:empty{display:none;}
+  .v-actions{margin-left:auto;display:flex;gap:18px;}
+  .btn.ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.45);color:#fff;}
+  .btn.close{background:var(--gold);border-color:var(--gold);color:var(--navy-deep);}
+  #v-body{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:auto;-webkit-overflow-scrolling:touch;padding:132px 160px 80px;text-align:center;}
+  #v-body img{max-width:100%;max-height:900px;object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);}
+  #v-body.fit{display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;padding:120px 160px 40px;}
+  #v-body canvas{display:block;margin:0 auto 28px;background:#fff;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);}
+  .v-msg{margin-top:300px;color:#C9D1E2;font-size:30px;}
+  .v-loading{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(18,32,58,.85);color:#E6EAF2;font-size:22px;padding:8px 22px;border-radius:999px;}
+  .v-nav{position:absolute;top:50%;width:96px;height:96px;margin-top:-48px;border-radius:50%;border:2px solid rgba(255,255,255,.5);
+    background:rgba(18,32,58,.7);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;}
+  .v-nav svg{width:44px;height:44px;}
+  .v-nav.prev{left:32px;} .v-nav.next{right:32px;}
+  .v-nav:active{filter:brightness(1.4);}
+
+  ::-webkit-scrollbar{width:0;height:0;}
+</style>
+<!-- 季節などで変える見た目（色・上部バーの画像）。無くても既定の色で表示します -->
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<!-- 背景の透かし写真：画面全体（ステージの外側も含む）に表示 -->
+<div id="bg"></div>
+<div id="stage" class="home">
+
+  <!-- 上部バー：天気・三田線・日時 -->
+  <header id="topbar">
+    <div class="brand">
+      <button class="brand-mark" type="button" data-go="home" aria-label="トップページへ"><svg viewBox="0 0 24 24" fill="none" stroke="#B8975A" stroke-width="1.6"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9.5a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg></button>
+      <div>
+        <div class="brand-name">アトラス志村三丁目</div>
+        <div class="brand-addr">東京都板橋区相生町15-5</div>
+      </div>
+    </div>
+    <div class="bar-right">
+      <div class="bar-block" id="wxBlock">
+        <div class="wx-box">
+          <div class="wx-loc">東京</div>
+          <div class="wx-slots" id="wxSlots"><span style="font-size:19px;color:#C4CCDC">取得中</span></div>
+        </div>
+      </div>
+      <div class="bar-block" id="mitaBlock">
+        <div>
+          <div class="rail-list" id="railList"></div>
+          <div class="mita-note" id="mitaNote"></div>
+        </div>
+      </div>
+      <div class="bar-block">
+        <div class="clock">
+          <div class="clock-time" id="clockTime">--:--</div>
+          <div class="clock-date" id="clockDate">----年--月--日（-）</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 初期画面 -->
+  <section class="page active" id="page-home">
+    <div class="menu-grid" id="homeGrid"></div>
+  </section>
+
+  <!-- 第2階層：生活・公共サービス（電車の運行情報） -->
+  <section class="page" id="page-transit">
+    <div class="subbar">
+      <button class="btn" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9.5a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>トップへ</button>
+      <div class="sub-title">電車の運行情報</div>
+    </div>
+    <div class="tr-scroll" id="transitList"></div>
+  </section>
+
+  <!-- 出典・ライセンス（画面下端の「出典・ライセンス」から開く） -->
+  <section class="page" id="page-license">
+    <div class="subbar">
+      <button class="btn" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9.5a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>トップへ</button>
+      <div class="sub-title">出典・ライセンス</div>
+    </div>
+    <div class="lc-scroll" id="licenseList"></div>
+  </section>
+
+  <!-- 一覧（マンションイベント・大切なお知らせ・工事・設備点検・防災・防犯・落とし物 共通） -->
+  <section class="page" id="page-events">
+    <div class="subbar">
+      <button class="btn" id="evBack" data-go="home" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>戻る</button>
+      <button class="btn" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9.5a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>トップへ</button>
+      <div class="sub-title" id="evTitle">マンションイベント</div>
+      <div class="sub-crumb" id="evCrumb"></div>
+    </div>
+    <div class="ev-scroll" id="evScroll"><div class="ev-grid" id="evGrid"></div></div>
+  </section>
+
+  <!-- 右半分：マンションイベントのスライドショー（タッチで全画面表示） -->
+  <div id="slides"><div class="sl-frame" id="slFrame"><div class="sl-cap"><div class="sl-cat" id="slCat"></div><div class="sl-title" id="slTitle"></div><div class="sl-date" id="slDate"></div><div class="sl-dots" id="slDots"></div><div class="sl-count" id="slCount"></div></div></div></div>
+
+  <!-- 出典（クレジット）：全画面表示以外のすべての画面の下端 -->
+  <div id="footbar"></div>
+  <button id="credit" data-go="license" type="button"></button>
+  <div id="copyright"></div>
+
+  <!-- 全画面ビューア -->
+  <div id="viewer">
+    <div id="v-body"></div>
+    <div class="v-head">
+      <div class="v-cat" id="vCat"></div>
+      <div class="v-title" id="vTitle"></div>
+      <div class="v-count" id="vCount"></div>
+      <div class="v-actions">
+        <button class="btn ghost" id="vMode" style="display:none">文字を大きく</button>
+        <button class="btn close" id="vClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 5l14 14M19 5L5 19"/></svg>閉じる</button>
+      </div>
+    </div>
+    <div class="v-nav prev" id="vPrev"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></div>
+    <div class="v-nav next" id="vNext"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg></div>
+  </div>
+</div>
+
+<!-- 設定（APIのURL・メニュー・出典など）。index.html を差し替えても config.js はそのまま使えます -->
+<script src="config.js"></script>
+<script>
+const CONFIG = window.SIGNAGE_CONFIG;
+if(!CONFIG) document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0;z-index:999;background:#fff;padding:40px;font-size:28px">config.js を読み込めません。index.html と同じ場所に config.js を置いてください。</div>');
+
+/* =========================================================
+   データ用API（Google Apps Script）の呼び出し
+   ========================================================= */
+const API_ACTIONS = {listAll:'all', listEvents:'events', listCategory:'list', getOriginal:'original', getPreview:'preview',
+  getWeather:'weather', getTrains:'trains', reportTamper:'tamper'};
+const API_PARAMS = {listCategory:['cat'], getOriginal:['id'], getPreview:['id','size'], reportTamper:['url','hash']};
+async function gas(fn, ...args){
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[-\w]+\/exec$/.test(CONFIG.api)) throw new Error('CONFIG.api（Apps Script のURL）が未設定です');
+  const q = new URLSearchParams({action: API_ACTIONS[fn]});
+  (API_PARAMS[fn]||[]).forEach((k,i)=>{ if(args[i]!=null) q.set(k, String(args[i])); });
+  // 追加のヘッダーを付けない単純なGET（別サイトからでも読める形）
+  const r = await fetch(CONFIG.api + '?' + q, {credentials:'omit', cache:'no-store', redirect:'follow'});
+  if(!r.ok) throw new Error('API ' + r.status);
+  const j = await r.json();
+  if(j && j.ok===false && j.error) throw new Error(j.error);
+  return j;
+}
+// ファイル取得は同時に3件まで（サーバーの同時実行数の上限対策）
+const gasQueue = []; let gasRunning = 0;
+function gasQ(fn, ...args){
+  return new Promise((resolve, reject)=>{ gasQueue.push({fn, args, resolve, reject}); pumpGas(); });
+}
+function pumpGas(){
+  while(gasRunning < 3 && gasQueue.length){
+    const j = gasQueue.shift(); gasRunning++;
+    gas(j.fn, ...j.args).then(j.resolve, j.reject).finally(()=>{ gasRunning--; pumpGas(); });
+  }
+}
+function b64ToBytes(b64){
+  const s = atob(b64), n = s.length, u = new Uint8Array(n);
+  for(let i=0;i<n;i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+
+/* =========================================================
+   背景の透かし写真・透過率
+   ※ URLの末尾に ?bgOpacity=0.3&panelOpacity=0.8 を付けると試せます
+   ========================================================= */
+(function(){
+  const q = new URLSearchParams(location.search), b = CONFIG.background;
+  const num = (v,d)=>{ const n = parseFloat(v); return isNaN(n) ? d : Math.min(1, Math.max(0, n)); };
+  const root = document.documentElement.style;
+  root.setProperty('--bg-opacity', num(q.get('bgOpacity'), b.opacity));
+  root.setProperty('--panel-opacity', num(q.get('panelOpacity'), b.panelOpacity));
+})();
+let bgKey = '';
+async function setBackground(bg){
+  const el = document.getElementById('bg');
+  if(!bg){ bgKey = ''; el.classList.remove('on'); el.style.backgroundImage = ''; return; }
+  const key = bg.id + ':' + bg.updated;
+  if(key === bgKey) return;
+  try{
+    const url = await blobUrlOf({id:bg.id, updated:bg.updated});
+    bgKey = key;
+    el.style.backgroundImage = `url("${url}")`; el.classList.add('on');
+  }catch(e){ console.warn('[背景]', e); }
+}
+
+/* =========================================================
+   ステージの拡縮（1920x1080 固定 → 画面に合わせる）
+   ========================================================= */
+const stage = document.getElementById('stage');
+function fitStage(){
+  const s = Math.min(window.innerWidth/1920, window.innerHeight/1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+window.addEventListener('resize', fitStage); fitStage();
+
+/* =========================================================
+   画面遷移
+   ========================================================= */
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>';
+let current = 'home';
+function go(name){
+  closeViewer();
+  const m = String(name).match(/^docs:(\w+)$/);
+  if(m && !Object.prototype.hasOwnProperty.call(CONFIG.categories, m[1])) return;
+  const page = m ? 'events' : name;
+  if(!document.getElementById('page-'+page)) return;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  stage.classList.toggle('full', page==='transit' || page==='license');
+  stage.classList.toggle('home', page==='home');
+  current = name;
+  slCat = m ? m[1] : '';                 // 右側のスライドショー：一覧ページではそのフォルダだけ
+  buildSlides(false);
+  if(m) loadDocs(m[1]);
+}
+// ボタン（data-go）は枠のどこを押しても反応。指が少しずれても（40px 以内）押したことにする
+let tapStart = null, lastTap = 0;
+document.addEventListener('pointerdown', e=>{
+  const t = e.target.closest('[data-go]');
+  tapStart = t ? {t, x:e.clientX, y:e.clientY} : null;
+}, true);
+document.addEventListener('pointerup', e=>{
+  if(!tapStart) return;
+  const {t, x, y} = tapStart; tapStart = null;
+  if(Math.hypot(e.clientX-x, e.clientY-y) > 40) return;
+  lastTap = Date.now();
+  go(t.dataset.go);
+}, true);
+document.addEventListener('pointercancel', ()=>{ tapStart = null; }, true);
+document.addEventListener('click', e=>{
+  if(Date.now() - lastTap < 700) return;          // pointerup で処理済み
+  const t = e.target.closest('[data-go]');
+  if(t) go(t.dataset.go);
+});
+
+function buildMenu(gridId, items){
+  // 項目名は textContent で入れる（HTMLとして解釈させない）
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+  const div = (cls, text)=>{ const d = document.createElement('div'); d.className = cls; d.textContent = text; return d; };
+  items.forEach(it=>{
+    if(it.link){
+      const b = document.createElement('button');
+      b.className = 'tile link';
+      b.dataset.go = it.link;
+      const go = document.createElement('span'); go.className = 'go'; go.textContent = it.go || 'ひらく';
+      const i = document.createElement('i'); i.innerHTML = ARROW; go.appendChild(i);   // ARROW は固定のSVG
+      b.append(go, div('tile-title', it.title));
+      if(it.sub) b.appendChild(div('tile-sub', it.sub));
+      // ボタンの下部のプレビュー（そのページの掲示物・運行状況）
+      const m = String(it.link).match(/^docs:(\w+)$/);
+      const pvKey = m ? m[1] : (it.link==='transit' ? 'transit' : '');
+      if(gridId==='homeGrid' && pvKey && CONFIG.homePreview && it.preview!==false){
+        b.classList.add('has-pv');
+        const pv = document.createElement('div'); pv.className = 'tile-pv'; pv.dataset.pv = pvKey;
+        b.appendChild(pv);
+      }
+      grid.appendChild(b);
+    }else{
+      const d = div('tile text-only', '');
+      d.appendChild(div('tile-title', it.title));
+      grid.appendChild(d);
+    }
+  });
+}
+buildMenu('homeGrid', CONFIG.homeItems);
+
+/* ---- トップのメニューボタンのプレビュー（3つずつ、多ければ切り替え） ---- */
+const pvPage = {};
+function pvCount(){ return (CONFIG.homePreview && CONFIG.homePreview.count) || 3; }
+function renderHomePreviews(step){
+  document.querySelectorAll('#homeGrid .tile-pv').forEach(box=>{
+    const key = box.dataset.pv;
+    if(key==='transit'){ renderTransitPreview(box); return; }
+    const list = lists[key] || [];
+    const n = pvCount(), pages = Math.max(1, Math.ceil(list.length / n));
+    pvPage[key] = ((pvPage[key]||0) + (step ? 1 : 0)) % pages;
+    const show = list.slice(pvPage[key]*n, pvPage[key]*n + n);
+    const sig = show.map(verKey).join('|') + '#' + pages + (listsReady ? 'r' : '');
+    if(box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.innerHTML = '';
+    if(!list.length){ const e = document.createElement('div'); e.className = 'pv-empty'; e.textContent = listsReady ? '掲示物はありません' : '読み込み中…'; box.appendChild(e); return; }
+    const row = document.createElement('div'); row.className = 'pv-row';
+    for(let i=0;i<n;i++){
+      const c = document.createElement('div'); c.className = 'pv-cell';
+      const f = show[i];
+      if(f){
+        c.classList.add('on');
+        const size = (CONFIG.homePreview && CONFIG.homePreview.size) || 320;
+        previewUrlOf(f, size).catch(()=> f.type==='img' && !f.thumbOnly ? blobUrlOf(f) : Promise.reject())
+          .then(u=>addImg(c, u, f.title), ()=>{ const t = document.createElement('span'); t.className='pv-ph'; t.textContent = f.type==='pdf' ? 'PDF' : '画像'; c.appendChild(t); });
+      }
+      row.appendChild(c);
+    }
+    box.appendChild(row);
+    if(pages > 1){ const k = document.createElement('span'); k.className = 'pv-count'; k.textContent = `${pvPage[key]+1} / ${pages}`; box.appendChild(k); }
+  });
+}
+// 生活・公共サービス：3路線の運行状況を小さく
+function renderTransitPreview(box){
+  const sig = LINES.map((ln,i)=>(railState[i]||{}).label||'').join('|');
+  if(box.dataset.sig === sig) return;
+  box.dataset.sig = sig; box.innerHTML = '';
+  const ul = document.createElement('div'); ul.className = 'pv-rails';
+  /* 平常運転以外の路線のみ表示（全線平常なら1行の案内） */
+  const fetched = LINES.some((ln,i)=>railState[i]);
+  const shown = LINES.map((ln,i)=>({ln, x: railState[i]})).filter(o=>o.x && o.x.cls !== 'ok');
+  if(!fetched || !shown.length){
+    const e = document.createElement('div'); e.className = 'pv-allok' + (fetched ? ' ok' : '');
+    e.textContent = fetched ? '全線 平常運転' : '運行情報を取得中…';
+    box.appendChild(e); return;
+  }
+  shown.slice(0,3).forEach(({ln,x})=>{
+    const r = document.createElement('div'); r.className = 'pv-rail';
+    const nm = document.createElement('span'); nm.className = 'pv-rname'; nm.append(railMark(ln, 24), document.createTextNode(ln.name));
+    const st = document.createElement('span'); st.className = 'pv-rst ' + x.cls; st.textContent = x.label;
+    r.append(nm, st); ul.appendChild(r);
+  });
+  box.appendChild(ul);
+}
+setInterval(()=>{ if(current==='home') renderHomePreviews(true); }, ((CONFIG.homePreview && CONFIG.homePreview.seconds) || 8)*1000);
+
+/* =========================================================
+   日時
+   ========================================================= */
+const WD = ['日','月','火','水','木','金','土'];
+function tickClock(){
+  const n = new Date();
+  document.getElementById('clockTime').textContent = String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('clockDate').textContent = `${n.getFullYear()}年${n.getMonth()+1}月${n.getDate()}日（${WD[n.getDay()]}）`;
+}
+tickClock(); setInterval(tickClock, 1000);
+
+/* =========================================================
+   板橋区の天気（気象庁の予報データ：東京地方）
+   ========================================================= */
+/* ---- 天気アイコン（カラー） ----
+   デザインルール：雲・太陽・雨粒・雪の結晶など具体的な形で描き、色で天気の性質を、
+   粒の数・太さ・角度で強さを表します。主な天気を大きく、「時々・一時・のち」の天気を右下に小さく添えます。
+   アイコンの下のバー（4段階）でも強さを示します。色は WX_ART で変えられます。 */
+const WX_ART = {
+  sun:    ['#FFE1A0', '#F2A23A', '#F5B04E', '#D9862A'],   // 太陽（中心, 外側, 光線, 縁）
+  cloud:  ['#F3F5F9', '#C3CCD9', '#8E9BB0'],              // 白〜明るいグレーの雲（上, 下, 縁）
+  cloud2: ['#C9D0DC', '#98A4B7', '#7D899E'],              // 後ろの雲（少し濃いグレー）
+  dark:   ['#7E8AA1', '#4C5872', '#A3AEC2'],              // 雨雲・雷雲（濃いグレー、縁は明るく）
+  rain:   ['#8EDCF5', '#3F9BEB', '#7482FF', '#B07CFF'],   // 雨：弱（シアン）・並（ブルー）・強（インディゴ）・猛烈（パープル）
+  snow:   ['#EAF5FF', '#9CC9F0'],                         // 雪（中, 輪郭）
+  bolt:   ['#FFE58A', '#F5B921', '#B9831F'],
+  fog:    '#B8C3D4',
+  alert:  '#E5484D'
+};
+// バーの色（強さ1〜4）
+const WX_BAR = {rain:['#8EDCF5','#3F9BEB','#7482FF','#E5484D'], snow:['#DCEEFF','#B5D8F7','#8CC0EE','#E5484D'], thunder:['#F5C531','#F5C531','#F5C531','#E5484D']};
+// グラデーション（ページに1回だけ入れる）
+(function(){
+  const A = WX_ART, lg = (id, c1, c2) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+  const d = document.createElement('div');
+  d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = `<svg width="0" height="0" aria-hidden="true"><defs>
+    <radialGradient id="wxSun" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${A.sun[0]}"/><stop offset="1" stop-color="${A.sun[1]}"/></radialGradient>
+    ${lg('wxC1', A.cloud[0], A.cloud[1])}${lg('wxC2', A.cloud2[0], A.cloud2[1])}${lg('wxCD', A.dark[0], A.dark[1])}${lg('wxBolt', A.bolt[0], A.bolt[1])}</defs></svg>`;
+  document.body.appendChild(d);
+})();
+const WX_CLOUD_PATH = 'M13 34a6 6 0 0 1-.6-11.97a9.5 9.5 0 0 1 18.3-2.6a7.3 7.3 0 0 1 4.3 14.57z';
+function wxCloud(tone, tf, op){
+  const c = tone==='dark' ? ['wxCD', WX_ART.dark[2]] : tone==='back' ? ['wxC2', WX_ART.cloud2[2]] : ['wxC1', WX_ART.cloud[2]];
+  return `<path d="${WX_CLOUD_PATH}" transform="${tf||''}" fill="url(#${c[0]})" stroke="${c[1]}" stroke-width="1.3" stroke-linejoin="round"${op?` opacity="${op}"`:''}/>`;
+}
+function wxSun(cx, cy, r, op){
+  const A = WX_ART; let rays = '';
+  for(let i=0;i<12;i++){
+    const t = i*Math.PI/6, r1 = r+2.2, r2 = r+(i%2?4.6:6.4), w = 0.17;
+    const q = (rr, a)=>`${(cx+rr*Math.cos(a)).toFixed(2)},${(cy+rr*Math.sin(a)).toFixed(2)}`;
+    rays += `<polygon points="${q(r1,t-w)} ${q(r2,t)} ${q(r1,t+w)}" fill="${A.sun[2]}"/>`;
+  }
+  return `<g${op?` opacity="${op}"`:''}>${rays}<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#wxSun)" stroke="${A.sun[3]}" stroke-width=".8"/></g>`;
+}
+const wxDrop = (x, y, s, col) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 0c-1.7 2.6-2.5 3.9-2.5 5a2.5 2.5 0 0 0 5 0c0-1.1-.8-2.4-2.5-5z" fill="${col}"/>`;
+function wxCrystal(x, y, r, col){
+  col = col || WX_ART.snow[0];
+  let d = '';
+  for(let i=0;i<3;i++){
+    const a = i*Math.PI/3 + Math.PI/2, dx = r*Math.cos(a), dy = r*Math.sin(a);
+    d += `M${(x-dx).toFixed(2)} ${(y-dy).toFixed(2)}L${(x+dx).toFixed(2)} ${(y+dy).toFixed(2)}`;
+  }
+  return `<path d="${d}" stroke="${WX_ART.snow[1]}" stroke-width="${(r*0.62).toFixed(2)}" stroke-linecap="round"/><path d="${d}" stroke="${col}" stroke-width="${(r*0.34).toFixed(2)}" stroke-linecap="round"/>`;
+}
+const wxBoltPath = (tf) => `<path transform="${tf||''}" d="M26 25l-6.5 11h5.2l-3.7 10 10.4-13.2h-5.4l4-7.8z" fill="url(#wxBolt)" stroke="${WX_ART.bolt[2]}" stroke-width=".8" stroke-linejoin="round"/>`;
+// 主な天気の絵（48×48）
+function wxMain(main, level){
+  const A = WX_ART, lv = level || 2;
+  switch(main){
+    case 'clear':  return wxSun(24, 24, 10.5);
+    case 'fine':   return wxSun(21, 20, 10.5) + wxCloud('light', 'translate(19 17) scale(.62)');
+    case 'thin':   return wxSun(20, 17, 9, .55) + wxCloud('light', 'translate(0 4)', .82);
+    case 'cloud':  return wxCloud('back', 'translate(12 -5) scale(.78)') + wxCloud('light', 'translate(-2 4)');
+    case 'fog':    return [12,20,28,36].map((y,i)=>`<path d="M${6+(i%2)*3} ${y}q4.5-3.4 9 0t9 0t9 0t9 0" fill="none" stroke="${A.fog}" stroke-width="2.4" stroke-linecap="round"/>`).join('');
+    case 'rain':
+      if(lv<=1) return wxCloud('light', 'translate(0 -4)') + [15,24,33].map((x,i)=>`<path d="M${x} ${36+(i%2)*2}v5.5" stroke="${A.rain[0]}" stroke-width="2.2" stroke-linecap="round"/>`).join('');
+      if(lv===2) return wxCloud('back', 'translate(0 -4)') + [[13,36],[21,39],[29,36],[37,39]].map(([x,y])=>wxDrop(x,y,.95,A.rain[1])).join('').replace(/translate\(([\d.]+) ([\d.]+)\) scale/g,(m,x,y)=>`translate(${x} ${y}) rotate(12) scale`);
+      if(lv===3) return wxCloud('dark', 'translate(0 -5)') + [11,18,25,32,39].map(x=>`<path d="M${x+3.5} 33.5l-4.6 8" stroke="${A.rain[2]}" stroke-width="2.8" stroke-linecap="round"/>`).join('');
+      return wxCloud('dark', 'translate(0 -6)') + [11,18,25,32,39].map(x=>`<path d="M${x+4} 32l-5.5 9.5" stroke="${A.rain[3]}" stroke-width="3" stroke-linecap="round"/>`).join('')
+        + `<path d="M8 46.2q5-2.6 10 0M28 46.2q5-2.6 10 0" fill="none" stroke="${A.rain[3]}" stroke-width="1.3" stroke-linecap="round"/>`
+        + `<circle cx="40" cy="9" r="6.2" fill="${A.alert}"/><path d="M40 5.6v4.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="40" cy="12.5" r="1.1" fill="#fff"/>`;
+    case 'snow':
+      if(lv<=1) return wxCloud('light', 'translate(0 -4)') + [[15,39],[24,42],[33,39]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.9" fill="${A.snow[0]}" stroke="${A.snow[1]}" stroke-width=".8"/>`).join('');
+      if(lv===2) return wxCloud('light', 'translate(0 -4)') + wxCrystal(13,39,4.2) + wxCrystal(24,43,4.2) + wxCrystal(35,39,4.2);
+      return wxCloud('back', 'translate(0 -5)') + wxCrystal(10,37,3.6) + wxCrystal(19,42,3.6) + wxCrystal(28,37,3.6) + wxCrystal(37,42,3.6) + wxCrystal(44,35,3)
+        + `<path d="M3 44q6-3 12 0" fill="none" stroke="${A.fog}" stroke-width="1.6" stroke-linecap="round"/>`
+        + (lv>=4 ? `<circle cx="40" cy="9" r="6.2" fill="${A.alert}"/><path d="M40 5.6v4.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="40" cy="12.5" r="1.1" fill="#fff"/>` : '');
+    case 'sleet':  return wxCloud('back', 'translate(0 -4)') + wxDrop(13,36,.95,A.rain[1]) + wxDrop(20,40,.95,A.rain[1]) + wxCrystal(30,39,4) + wxCrystal(38,43,3.4);
+    case 'thunder':return wxCloud('dark', 'translate(0 -6)') + wxBoltPath('translate(0 -1)') + wxDrop(12,35,.85,A.rain[1]) + wxDrop(37,35,.85,A.rain[1]);
+  }
+  return wxCloud('light');
+}
+// 右下に添える小さな絵（時々・一時・のち）
+function wxSubArt(sub){
+  const A = WX_ART;
+  switch(sub){
+    case 'fine': case 'clear': return wxSun(0, 0, 5.2);
+    case 'cloud': return wxCloud('light', 'translate(-12.5 -14) scale(.55)').replace('stroke-width="1.3"','stroke-width="2"');
+    case 'rain':  return wxDrop(-3, -5, 1.25, A.rain[1]) + wxDrop(3.5, -2.5, 1, A.rain[1]);
+    case 'snow':  return wxCrystal(0, 0, 5.2);
+    case 'sleet': return wxDrop(-3.5, -5.5, 1.1, A.rain[1]) + wxCrystal(3, 1.5, 3.4);
+    case 'thunder': return `<path d="M1.5-7l-5 7.5h3.6l-2.6 6.5 7.3-9h-3.8l2.8-5z" fill="url(#wxBolt)" stroke="${A.bolt[2]}" stroke-width=".6" stroke-linejoin="round"/>`;
+    case 'fog':   return [-3,1,5].map(y=>`<path d="M-6 ${y}q3-2.2 6 0t6 0" fill="none" stroke="${A.fog}" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+  }
+  return '';
+}
+const WX_LABEL = {clear:'快晴', fine:'晴れ', thin:'薄曇り', cloud:'くもり', fog:'霧', rain:'雨', snow:'雪', sleet:'みぞれ', thunder:'雷雨'};
+const WX_RAIN_LABEL = ['小雨','雨','強い雨','豪雨'], WX_SNOW_LABEL = ['小雪','雪','大雪','大雪（警戒）'];
+function wxName(pt){
+  if(pt.main==='rain') return WX_RAIN_LABEL[Math.max(1,Math.min(4,pt.level||2))-1];
+  if(pt.main==='snow') return WX_SNOW_LABEL[Math.max(1,Math.min(4,pt.level||2))-1];
+  return WX_LABEL[pt.main] || 'くもり';
+}
+// 天気の傾向（アイコンの下地の色）
+function wxTone(pt){
+  if((pt.level||0)>=4 || pt.main==='thunder' || pt.sub==='thunder') return 'alert';
+  if(['rain','sleet'].includes(pt.main)) return 'rain';
+  if(pt.main==='snow') return 'snow';
+  if(['fine','clear'].includes(pt.main)) return 'sun';
+  return 'cloud';
+}
+function wxSvg(pt){
+  let g = wxMain(pt.main, pt.level);
+  if(pt.sub){
+    g = `<g transform="translate(-1 -1) scale(.86)">${g}</g>`
+      + `<circle cx="38.5" cy="38.5" r="9.4" fill="none" stroke="rgba(217,194,143,.75)" stroke-width="1"/>`
+      + `<g transform="translate(38.5 38.5) scale(.95)">${wxSubArt(pt.sub)}</g>`;
+  }
+  return `<svg viewBox="0 0 48 48" role="img" aria-label="${wxName(pt)}${pt.sub?'（'+(WX_LABEL[pt.sub]||'')+'）':''}">${g}</svg>`;
+}
+// 強さのバー（4段階）：雨・雪・雷はバー、降水のない天気は点（穏やか）
+function wxBar(pt){
+  const m = pt.main, s = pt.sub;
+  const kind = (m==='thunder' || s==='thunder') ? 'thunder'
+             : (m==='snow' || (!['rain','sleet'].includes(m) && s==='snow')) ? 'snow'
+             : (['rain','sleet'].includes(m) || ['rain','sleet'].includes(s)) ? 'rain' : '';
+  if(!kind){
+    const n = ['cloud','fog','thin'].includes(m) ? 2 : 1;
+    return `<div class="wx-lv dots">${[0,1,2,3].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+  }
+  const n = Math.max(1, Math.min(4, pt.level||1));
+  return `<div class="wx-lv">${[0,1,2,3].map(i=>`<i style="${i<n?'background:'+WX_BAR[kind][i]:''}"></i>`).join('')}</div>`;
+}
+// 気象庁の天気予報コード → {主な天気, 一時・時々・後の天気, 強度}
+// 主な天気は百の位（1晴・2曇・3雨・4雪）。雷を伴うものは雷を主にします（記号の優先順）。
+const WX_SUB = {
+  cloud:  [101,110,111,132,313,321,413,421],
+  fine:   [201,210,211,223,301,311,320,323,324,325,361,401,411,420],
+  rain:   [102,103,108,112,113,114,119,120,121,122,125,126,127,128,140,202,203,208,212,213,214,219,220,221,222,224,225,226,240,350,403,409,414,422,423],
+  snow:   [104,105,115,116,117,124,204,205,215,216,217,228,229,230,250,303,309,314,315,322,326,327,450],
+  sleet:  [106,107,118,160,170,181,206,207,218,260,270,281,329,426,427],
+  fog:    [130,131,231]
+};
+function wxPattern(code){
+  const c = parseInt(code, 10) || 200;
+  const h = Math.floor(c/100);
+  let main = h===1 ? 'fine' : h===3 ? 'rain' : h===4 ? 'snow' : 'cloud';
+  let sub = '';
+  for(const k in WX_SUB){ if(WX_SUB[k].includes(c)){ sub = k; break; } }
+  if([304,340,316,317,361,371].includes(c)){ main = 'sleet'; if(c===316||c===361) sub='fine'; else if(c===317||c===371) sub='cloud'; else sub=''; }
+  if(c===209){ main = 'fog'; sub = ''; }
+  if([350,450].includes(c)){ main = 'thunder'; }
+  if([108,119,125,140,208,219,240,250].includes(c)){ sub = 'thunder'; }
+  if(c===123){ sub = 'thunder'; }
+  // 強さ（1弱い・2並・3強い・4激しい）：雨・雪が主なら2、一時・時々なら1、強く降る3、大雨・大雪・暴風4、雷3
+  let level = null;
+  if(['rain','snow','sleet'].includes(main)) level = 2;
+  else if(['rain','snow','sleet'].includes(sub)) level = 1;
+  if([328,425,406].includes(c)) level = 3;
+  if([306,308,405,407].includes(c)) level = 4;
+  if(main==='thunder' || sub==='thunder') level = Math.max(level||0, 3);
+  return {main, sub: sub===main ? '' : sub, level};
+}
+// 1時間降水量（mm）から強さ 1〜4（雨：3・15・30mm、雪・みぞれ：1・3・5mm が境目）
+function wxLevel(kind, mm){
+  if(mm==null || isNaN(mm)) return null;
+  if(kind==='rain') return mm>=30 ? 4 : mm>=15 ? 3 : mm>=3 ? 2 : 1;
+  return mm>=5 ? 4 : mm>=3 ? 3 : mm>=1 ? 2 : 1;
+}
+// 気象庁の天気コード（100番台=晴れ, 200=くもり, 300=雨, 400=雪）を表示用に変換
+// 外部データをHTMLに入れるときの無害化
+function esc(v){ return String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ymd(d){ return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); }
+// 予備：ブラウザから気象庁へ直接
+async function fetchCurrentDirect(){
+  const a = CONFIG.weather.amedas;
+  const lt = (await (await fetch(a.base+'/latest_time.txt',{cache:'no-store'})).text()).trim();
+  const m = lt.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2})/);
+  const blk = String(Math.floor(+m[4]/3)*3).padStart(2,'0');
+  const obs = await (await fetch(`${a.base}/point/${a.point}/${m[1]}${m[2]}${m[3]}_${blk}.json`,{cache:'no-store'})).json();
+  const keys = Object.keys(obs).sort();
+  for(let i=keys.length-1;i>=0;i--){
+    const o = obs[keys[i]];
+    if(o.temp && o.temp[0]!=null) return {temp:o.temp[0], hum:o.humidity?o.humidity[0]:null, rain:o.precipitation1h?o.precipitation1h[0]:null,
+      time:keys[i].slice(8,10)+':'+keys[i].slice(10,12)};
+  }
+  throw new Error('no obs');
+}
+async function getWeatherData(){
+  try{
+    const r = await gas('getWeather');
+    if(r && r.ok && r.forecast) return r;
+  }catch(e){ console.warn('[天気] サーバー経由で取得できません', e); }
+  const r = await fetch(CONFIG.weather.url, {cache:'no-store'});
+  if(!r.ok) throw new Error(r.status);
+  const forecast = await r.json();
+  let current = null;
+  try{ current = await fetchCurrentDirect(); }catch(e){}
+  return {forecast, current};
+}
+async function loadWeather(){
+  const w = CONFIG.weather;
+  const slotsEl = document.getElementById('wxSlots');
+  try{
+    const wd = await getWeatherData();
+    const data = wd.forecast, cur = wd.current;
+    const ts = data[0].timeSeries;
+    const pick = (series, code)=> series.areas.find(a=>a.area.code===code) || series.areas[0];
+    const wa = pick(ts[0], w.areaCode), pa = pick(ts[1], w.areaCode), ta = pick(ts[2], w.tempCode);
+    const wk = data[1] ? data[1].timeSeries : null;           // 週間予報（3日目の気温・降水確率の補完用）
+    const wkP = wk ? pick(wk[0], w.areaCode) : null, wkT = wk ? pick(wk[1], w.tempCode) : null;
+
+    const base = new Date();
+    const names = ['今日','明日','明後日'];
+    let html = '';
+    for(let n=0; n<3; n++){
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()+n);
+      const key = ymd(d);
+
+      let idx = -1;
+      ts[0].timeDefines.forEach((t,i)=>{ if(ymd(new Date(t))===key) idx = i; });
+      const code = idx>=0 ? wa.weatherCodes[idx] : (wkP ? wkP.weatherCodes[n] : '200');
+
+      let tmin=null, tmax=null;
+      ts[2].timeDefines.forEach((t,i)=>{
+        const dt = new Date(t), v = ta.temps[i];
+        if(ymd(dt)!==key || v===''||v==null) return;
+        if(dt.getHours()===0) tmin=v; else tmax=v;
+      });
+      if(wk && (tmin===null || tmax===null)){
+        wk[1].timeDefines.forEach((t,i)=>{
+          if(ymd(new Date(t))!==key) return;
+          if(tmin===null && wkT.tempsMin[i]!=='') tmin = wkT.tempsMin[i];
+          if(tmax===null && wkT.tempsMax[i]!=='') tmax = wkT.tempsMax[i];
+        });
+      }
+
+      const pops = [];
+      ts[1].timeDefines.forEach((t,i)=>{ if(ymd(new Date(t))===key && pa.pops[i]!=='') pops.push(+pa.pops[i]); });
+      if(!pops.length && wk){
+        wk[0].timeDefines.forEach((t,i)=>{ if(ymd(new Date(t))===key && wkP.pops[i]!=='') pops.push(+wkP.pops[i]); });
+      }
+      const pop = pops.length ? Math.max(...pops)+'%' : '--%';
+
+      if(n===0){
+        // 現在：今日の予報の記号。アメダスで降水があれば雨（予報が雪・みぞれなら雪・みぞれ）と強度
+        let now = wxPattern(code);
+        const mm = cur ? parseFloat(cur.rain) : NaN;
+        if(mm>0){
+          const f = wxPattern(code);
+          const kind = [f.main, f.sub].includes('snow') && cur.temp!=null && +cur.temp<=2 ? 'snow'
+                     : [f.main, f.sub].includes('sleet') && cur.temp!=null && +cur.temp<=3 ? 'sleet' : 'rain';
+          now = {main: kind, sub: '', level: wxLevel(kind, mm)};
+        }
+        html += `<div class="wx-slot"><div class="wx-t">現在<small>${cur?esc(cur.time):'--:--'}</small></div>
+          <div class="wx-i tone-${wxTone(now)}">${wxSvg(now)}</div>${wxBar(now)}
+          <div class="wx-tp">${cur?esc(cur.temp):'--'}<small>℃</small></div>
+          <div class="wx-p">${cur&&cur.hum!=null?'湿度 '+esc(cur.hum)+'%':'湿度 --%'}</div></div>`;
+      }
+      html += `<div class="wx-slot"><div class="wx-t">${names[n]}<small>${d.getMonth()+1}/${d.getDate()}</small></div>
+        <div class="wx-i tone-${wxTone(wxPattern(code))}">${wxSvg(wxPattern(code))}</div>${wxBar(wxPattern(code))}
+        <div class="wx-tp">${tmax==null?'--':esc(tmax)}<small>/</small><i>${tmin==null?'--':esc(tmin)}</i><small>℃</small></div>
+        <div class="wx-p">降水 ${pop}</div></div>`;
+    }
+    slotsEl.innerHTML = html;
+  }catch(e){
+    console.warn('[天気]', e);
+    slotsEl.innerHTML = '<span style="font-size:19px;color:#C4CCDC">天気を取得できません</span>';
+  }
+}
+loadWeather(); setInterval(loadWeather, CONFIG.weather.refreshMin*60000);
+
+/* =========================================================
+   電車の運行情報（ODPT）：キーはサーバー側にあり、画面には出しません
+   ========================================================= */
+/* =========================================================
+   出典（クレジット）の表記
+   ・画面下端（全画面表示以外のすべての画面）：短い表記
+   ・電車の運行情報ページ：ODPT の利用ガイドラインに沿った全文
+   ========================================================= */
+const CREDIT = {
+  // 画面下端（全画面表示以外のすべての画面）の短い表記
+  short: [
+    ['天気', '気象庁ホームページのデータを加工して作成'],
+    ['運行情報', '公共交通オープンデータセンター（東京都交通局 CC BY 4.0・東日本旅客鉄道株式会社）']
+  ],
+  // 電車の運行情報ページの注意書き
+  transit(){
+    return [
+      `運行情報は約${CONFIG.trainRefreshMin}分ごとに自動で更新します。データは必ずしも正確・完全なものとは限りません。` +
+      '最新の情報は各鉄道会社の発表をご確認ください。表示内容について鉄道会社への直接のお問い合わせはご遠慮ください。',
+      '出典・ライセンスの詳細は、画面下の「出典・ライセンス」をご覧ください。'
+    ];
+  },
+  // 「出典・ライセンス」ページ（URL は文字で表示し、外部サイトへは移動しません）
+  sections(){
+    const c = (CONFIG.credit && CONFIG.credit.contact) || '管理者';
+    return [
+      {h:'電車の運行情報（公共交通オープンデータセンター）', p:[
+        '本サイネージが利用する公共交通データは、公共交通オープンデータセンターにおいて提供されるものです。',
+        '公共交通事業者により提供されたデータを元にしていますが、必ずしも正確・完全なものとは限りません。本サイネージの表示内容について、公共交通事業者への直接の問合せは行わないでください。',
+        `本サイネージに関するお問い合わせは、${c}までお願いします。`,
+        {url:'https://www.odpt.org/'}
+      ]},
+      {h:'都営三田線の運行情報（CC BY 4.0）', p:[
+        'このサイネージは、以下の著作物を改変して利用しています。',
+        `東京都交通局・公共交通オープンデータ協議会、${(CONFIG.credit && CONFIG.credit.toeiTitle) || '列車運行情報'}、クリエイティブ・コモンズ・ライセンス　表示4.0国際（https://creativecommons.org/licenses/by/4.0/deed.ja）`
+      ]},
+      {h:'JR山手線・JR埼京線の運行情報', p:[
+        '東日本旅客鉄道株式会社（JR東日本）が提供するデータを、公共交通オープンデータセンター（東京公共交通オープンデータチャレンジ）を通じて取得して利用しています。'
+      ]},
+      {h:'天気（気象庁）', p:[
+        '出典：気象庁ホームページ（天気予報〔東京地方〕・アメダス〔東京〕）のデータを加工して作成',
+        {url:'https://www.jma.go.jp/'}
+      ]},
+      {h:'天気のアイコン', p:[
+        {legend:[{main:'clear'},{main:'fine'},{main:'thin'},{main:'cloud'},{main:'fog'},
+                 {main:'rain',level:1},{main:'rain',level:2},{main:'rain',level:3},{main:'rain',level:4},
+                 {main:'snow',level:1},{main:'snow',level:2},{main:'snow',level:3},{main:'sleet',level:2},{main:'thunder',level:3},
+                 {main:'cloud',sub:'rain',level:1},{main:'rain',sub:'fine',level:2}]},
+        '気象庁の天気（晴・曇・雨・雪・みぞれ・雷・霧）をもとにしたアイコンです。右下の小さな絵は「時々・一時・のち」の天気です。',
+        '強さは、雨粒の数・太さ・角度・色と、下の4段階のバーで表します（1弱い・2並・3強い・4猛烈）。降水のない天気は点で表します。',
+        '現在の欄はアメダス（東京）の1時間降水量で判定します（雨：3mm・15mm・30mm、雪・みぞれ：1mm・3mm・5mmが境目）。予報の欄は、雨・雪が主なら2、一時・時々なら1、強く降る・大雨・大雪・雷のときは3〜4です。'
+      ]},
+      {h:'使用しているソフトウェア・書体', p:[
+        'PDF表示：PDF.js（Mozilla）Apache License 2.0',
+        {url:'https://github.com/mozilla/pdf.js'},
+        '書体：Shippori Mincho／Zen Kaku Gothic New（Google Fonts）SIL Open Font License 1.1',
+        {url:'https://openfontlicense.org/'}
+      ]}
+    ];
+  }
+};
+function renderLicense(){
+  const outer = document.getElementById('licenseList');
+  outer.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'lc-cols'; outer.appendChild(box);
+  CREDIT.sections().forEach(sec=>{
+    const d = document.createElement('div'); d.className = 'lc-sec';
+    const h = document.createElement('h3'); h.textContent = sec.h; d.appendChild(h);
+    sec.p.forEach(x=>{
+      const p = document.createElement('p');
+      if(typeof x === 'string') p.textContent = x;
+      else if(x.legend){
+        p.className = 'wx-legend';
+        x.legend.forEach(pt=>{
+          pt = Object.assign({sub:'', level:null}, pt);
+          const it = document.createElement('span');
+          it.innerHTML = `<b class="ic"><i class="wx-i tone-${wxTone(pt)}">${wxSvg(pt)}</i>${wxBar(pt)}</b>`;   // 固定の絵（外部データは入れない）
+          const name = document.createElement('em'); name.textContent = wxName(pt) + (pt.sub ? '＋' + (WX_LABEL[pt.sub]||'') : '');
+          it.appendChild(name);
+          p.appendChild(it);
+        });
+      }
+      else{ p.className = 'url'; p.textContent = x.url; }
+      d.appendChild(p);
+    });
+    box.appendChild(d);
+  });
+}
+renderLicense();
+(function(){
+  const el = document.getElementById('credit');
+  CREDIT.short.forEach(([label, text])=>{ const d = document.createElement('span'); const b = document.createElement('b'); b.textContent = label + '　'; d.append(b, document.createTextNode(text)); el.appendChild(d); });
+  const btn = document.createElement('span'); btn.className = 'cr-btn'; btn.textContent = '出典・ライセンス ›'; el.appendChild(btn);
+  document.getElementById('copyright').textContent = (CONFIG.credit && CONFIG.credit.copyright) || '';
+})();
+const LINES = CONFIG.lines;
+// 路線マーク：路線記号（例 I、JY）と路線色から描きます
+function railMark(ln, size){
+  const m = document.createElement('span');
+  m.className = 'rmark ' + (ln.shape==='square' ? 'square' : 'circle');
+  const code = String(ln.code||'').slice(0,3);
+  m.textContent = code;
+  m.style.width = m.style.height = size + 'px';
+  m.style.fontSize = Math.round(size * (code.length > 1 ? 0.46 : 0.58)) + 'px';
+  if(ln.shape==='square'){ m.style.background = ln.color; }
+  else{ m.style.color = ln.color; m.style.borderWidth = Math.max(2, Math.round(size*0.12)) + 'px'; }
+  if(ln.shape!=='square'){ const t = document.createElement('span'); t.textContent = code; t.style.color = '#1E2430'; m.textContent = ''; m.appendChild(t); }
+  m.title = ln.name;
+  return m;
+}
+function buildRailList(){
+  const el = document.getElementById('railList');
+  const prev = LINES.map((ln,i)=>{ const s = document.getElementById('railSt'+i); return s ? {cls:s.className, text:s.textContent, title:s.title} : null; });
+  el.innerHTML = '';
+  LINES.forEach((ln,i)=>{
+    const b = document.createElement('span'); b.className='mita-badge';
+    b.append(railMark(ln, 26), document.createTextNode(ln.name));
+    const s = document.createElement('span'); s.className='mita-status none'; s.id='railSt'+i; s.textContent='取得中';
+    if(prev[i]){ s.className = prev[i].cls; s.textContent = prev[i].text; s.title = prev[i].title; }
+    el.appendChild(b); el.appendChild(s);
+  });
+}
+buildRailList();
+// ODPT の路線情報（路線記号・路線色）で路線マークを更新
+function applyMarks(marks){
+  if(!Array.isArray(marks)) return;
+  let changed = false;
+  marks.forEach((m,i)=>{
+    const ln = LINES[i]; if(!m || !ln) return;
+    if(/^[A-Z]{1,3}$/.test(m.code||'') && m.code!==ln.code){ ln.code = m.code; changed = true; }
+    if(/^#[0-9A-Fa-f]{6}$/.test(m.color||'') && m.color.toUpperCase()!==String(ln.color).toUpperCase()){ ln.color = m.color; changed = true; }
+  });
+  if(changed){ buildRailList(); renderTransit(); }
+}
+const railState = {};
+function hhmm(t){ const m = String(t||'').match(/T(\d{2}):(\d{2})/); return m ? `${m[1]}:${m[2]}` : ''; }
+function renderTransit(){
+  const box = document.getElementById('transitList');
+  box.innerHTML = '';
+  let trouble = 0;
+  LINES.forEach((ln,i)=>{
+    const x = railState[i] || {cls:'none', label:'取得中'};
+    if(x.cls==='warn' || x.cls==='bad') trouble++;
+    const card = document.createElement('div'); card.className = 'tr-card '+x.cls;
+    const top = document.createElement('div'); top.className='tr-top';
+    const lab = document.createElement('span'); lab.className='tr-line'; lab.append(railMark(ln, 44), document.createTextNode(ln.name));
+    const st = document.createElement('span'); st.className='tr-st'; st.textContent = x.d ? x.d.status : x.label;
+    const tm = document.createElement('span'); tm.className='tr-time'; tm.textContent = x.at ? x.at+' 取得' : '';
+    top.append(lab, st, tm); card.appendChild(top);
+    const d = x.d;
+    if(d){
+      const facts = [];
+      if(d.minutes) facts.push(['遅れ', '約'+d.minutes+'分']);
+      if(d.section) facts.push(['区間', d.section]);
+      if(d.cause)   facts.push(['原因', d.cause]);
+      if(d.resume)  facts.push(['再開見込み', hhmm(d.resume)||d.resume]);
+      if(d.origin && hhmm(d.origin)) facts.push(['発生時刻', hhmm(d.origin)]);
+      if(facts.length){
+        const dl = document.createElement('dl'); dl.className='tr-facts';
+        facts.forEach(([k,v])=>{ const dt=document.createElement('dt'); dt.textContent=k; const dd=document.createElement('dd'); dd.textContent=v; dl.append(dt,dd); });
+        card.appendChild(dl);
+      }
+      if(d.text){ const tx = document.createElement('div'); tx.className='tr-text'; tx.textContent = d.text; card.appendChild(tx); }
+    }
+    box.appendChild(card);
+  });
+  const foot = document.createElement('div'); foot.className='tr-foot';
+  CREDIT.transit().forEach(t=>{ const p = document.createElement('p'); p.textContent = t; foot.appendChild(p); });
+  box.appendChild(foot);
+  const tpv = document.querySelector('#homeGrid .tile-pv[data-pv="transit"]');
+  if(tpv) renderTransitPreview(tpv);
+  const sub = document.querySelector('#homeGrid [data-go="transit"] .tile-sub');
+  if(sub) sub.textContent = trouble ? `電車の運行情報（遅延等 ${trouble}路線）` : '電車の運行情報';
+}
+function setRail(i, cls, label, detail, d){
+  const s = document.getElementById('railSt'+i);
+  s.className = 'mita-status ' + cls; s.textContent = label; s.title = detail || '';
+  const n = new Date();
+  railState[i] = {cls, label, d: d||null, at: String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
+  renderTransit();
+}
+const RAIL_ERR = {401:'キー誤り', 403:'キー対象外', 404:'窓口誤り', 429:'回数超過'};
+function applyRail(i, a){
+  try{
+    if(!Array.isArray(a) || !a.length){ setRail(i,'ok','平常運転'); return; }
+    const info = a[0];
+    const ja = k => { const v = info[k]; return v==null ? '' : (typeof v==='object' ? (v.ja||'') : String(v)); };
+    // 全角の数字・空白を半角にそろえる（例：「１０分」→「10分」）
+    const norm = v => v.replace(/[０-９]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\u3000/g,' ');
+    const text = norm(ja('odpt:trainInformationText'));
+    const st = norm(ja('odpt:trainInformationStatus'));
+    // 平常の判定：状態（status）が空で、文章が「平常どおり」や「遅れはありません」の類いなら平常運転
+    // 例）都営：「現在、10分以上の遅れはありません。」 / JR：「平常どおり運転しています。」
+    const NORMAL = /平常|通常|(?:遅れ|遅延|運転見合わせ|見合わせ|運休|影響)(?:等|など)?(?:は|が)?(?:ありません|ございません|出ていません|発生していません|なし)/;
+    // ただし「遅れが出ています」「見合わせています」など実際の乱れを示す言葉があれば平常にしない
+    const TROUBLE = /遅れが(?:出|発生)|遅延が(?:出|発生)|遅れて|見合わせて|運休して|運休となって|ダイヤが乱れ|折り返し運転|直通運転を中止/;
+    if((!st || /^(?:平常|通常)/.test(st)) && NORMAL.test(text) && !TROUBLE.test(text)){ setRail(i,'ok','平常運転'); return; }
+    const cls = /運転見合わせ|運休|見合わせ/.test(st+text) ? 'bad' : 'warn';
+    const d = {
+      status: st || (cls==='bad' ? '運転見合わせ' : '遅延'),
+      cause: ja('odpt:trainInformationCause'),
+      section: ja('odpt:trainInformationSection') || ja('odpt:trainInformationRange'),
+      resume: ja('odpt:resumeEstimate'),
+      origin: ja('odpt:timeOfOrigin'),
+      text
+    };
+    if(!d.cause){ const m = text.match(/([^、。\s]{1,12}(?:人身事故|車両点検|線路点検|信号|架線|踏切|急病人|混雑|強風|大雨|大雪|地震|故障|安全確認|お客さま対応))(?:の影響)?/); if(m) d.cause = m[1]; }
+    const mm = (st+text).match(/(?:約|最大)?\s*(\d{1,3})\s*分(?:程度)?(?:の)?遅れ/);
+    d.minutes = mm ? mm[1] : '';
+    let pill = d.status.replace(/が発生しています|しています|となっています/,'');
+    if(d.minutes) pill += ' 約'+d.minutes+'分';
+    else if(d.cause) pill += '・'+d.cause.replace(/の影響$/,'');
+    setRail(i, cls, pill, text, d);
+  }catch(e){ setRail(i,'none','取得不可（データ）', String(e)); }
+}
+async function loadTrains(){
+  let res;
+  try{ res = await gas('getTrains'); }
+  catch(e){ LINES.forEach((ln,i)=>setRail(i,'none','取得不可（通信）', String(e))); return; }
+  let sample = false;
+  (res.lines||[]).forEach((r,i)=>{
+    if(r.sample){ setRail(i,'ok','平常運転'); sample = true; }
+    else if(r.error){ setRail(i,'none','取得不可（通信）', r.error); }
+    else if(r.code!==200){ setRail(i,'none',`取得不可（${RAIL_ERR[r.code]||'エラー'} ${r.code}）`); }
+    else applyRail(i, r.items);
+  });
+  applyMarks(res.marks);
+  document.getElementById('mitaNote').textContent = sample ? '※一部サンプル表示（ODPTのキー未設定）' : '';
+}
+loadTrains(); setInterval(loadTrains, CONFIG.trainRefreshMin*60000);
+
+/* =========================================================
+   マンションイベント：Google Drive フォルダ内のPDF・画像
+   ========================================================= */
+// PDF表示部品（pdf.js 3.11.174）
+// 改ざん対策：ダウンロードした中身の「指紋」（SHA-384）が、公式配布物（npm の pdfjs-dist@3.11.174）と
+// 一致したときだけ使います。一致しない場合は使わず、作成者へメールで知らせます（1日1回まで）。
+// PDFは Drive が作る表示用画像（1ページ目）で表示を続けます。
+const PDFJS = {
+  sources: ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/',
+            'https://unpkg.com/pdfjs-dist@3.11.174/build/'],
+  lib:    {name:'pdf.min.js',        sha384:'/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'},
+  worker: {name:'pdf.worker.min.js', sha384:'SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2'}
+};
+let pdfReady = null;
+async function sha384b64(buf){
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-384', buf));
+  let s = ''; for(const b of h) s += String.fromCharCode(b);
+  return btoa(s);
+}
+// 指紋を確かめてから blob: URL にする。通信できない→null、指紋が違う→報告して null
+async function fetchVerified(file){
+  for(const base of PDFJS.sources){
+    let buf;
+    try{
+      const r = await fetch(base + file.name, {cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
+      if(!r.ok) continue;
+      buf = await r.arrayBuffer();
+    }catch(e){ continue; }                                  // 通信できない：次の配布元へ
+    const got = await sha384b64(buf);
+    if(got === file.sha384) return URL.createObjectURL(new Blob([buf], {type:'text/javascript'}));
+    console.error('[pdf.js] 改ざんの疑い', base + file.name, got);
+    gas('reportTamper', base + file.name, got).catch(()=>{});
+  }
+  return null;
+}
+function loadScript(src){
+  return new Promise((resolve, reject)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = ()=>{ s.remove(); reject(new Error('pdf.js')); };
+    document.head.appendChild(s);
+  });
+}
+function loadPdfJs(){
+  if(pdfReady) return pdfReady;
+  pdfReady = (async ()=>{
+    const lib = await fetchVerified(PDFJS.lib);
+    if(!lib) throw new Error('pdf.js を安全に読み込めません');
+    const worker = await fetchVerified(PDFJS.worker);
+    if(!worker) throw new Error('pdf.js（worker）を安全に読み込めません');
+    await loadScript(lib);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = worker;
+    return pdfjsLib;
+  })();
+  pdfReady.catch(()=>{ setTimeout(()=>{ pdfReady = null; }, 30*60000); });   // 失敗したら30分は再試行しない
+  return pdfReady;
+}
+
+// 取得したファイルの保存
+//  ・メモリ：同じファイルを何度もサーバーから取らない
+//  ・端末（IndexedDB）：再起動・毎朝の読み直し後もすぐ表示（Apps Script 経由の読み込みは時間がかかるため）
+const dataCache = new Map();   // key → Promise
+function cached(key, make){
+  if(!dataCache.has(key)){
+    const p = make();
+    p.catch(()=>dataCache.delete(key));
+    dataCache.set(key, p);
+  }
+  return dataCache.get(key);
+}
+function verKey(f){ return f.id + '@' + f.updated; }
+const store = (()=>{
+  const on = !(CONFIG.storage && CONFIG.storage.enabled === false) && typeof indexedDB !== 'undefined';
+  let dbp = null;
+  const db = ()=> dbp || (dbp = new Promise((res, rej)=>{
+    const r = indexedDB.open('signage-files', 1);
+    r.onupgradeneeded = ()=> r.result.createObjectStore('f');
+    r.onsuccess = ()=> res(r.result); r.onerror = ()=> rej(r.error);
+  }));
+  const tx = (mode, fn)=> db().then(d=>new Promise((res, rej)=>{
+    const t = d.transaction('f', mode), st = t.objectStore('f'); let out;
+    Promise.resolve(fn(st)).then(v=>{ out = v; });
+    t.oncomplete = ()=> res(out); t.onerror = ()=> rej(t.error); t.onabort = ()=> rej(t.error);
+  }));
+  const req = r => new Promise((res, rej)=>{ r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); });
+  return {
+    async get(k){ if(!on) return null; try{ return await tx('readonly', st=>req(st.get(k))) || null; }catch(e){ return null; } },
+    async put(k, blob){ if(!on) return; try{ await tx('readwrite', st=>{ st.put(blob, k); }); }catch(e){ console.warn('[保存]', e); } },
+    // 今の一覧に無いファイルを消す（keep：id@更新日時 の集合）
+    async prune(keep){
+      if(!on) return;
+      try{
+        const keys = await tx('readonly', st=>req(st.getAllKeys()));
+        const del = keys.filter(k=>!keep.has(String(k).split('|')[1]));
+        if(del.length) await tx('readwrite', st=>{ del.forEach(k=>st.delete(k)); });
+      }catch(e){}
+    }
+  };
+})();
+// 端末に保存してあればそれを、無ければサーバーから取って保存
+async function storedBlob(key, fetchFn){
+  const hit = await store.get(key);
+  if(hit) return hit;
+  const blob = await fetchFn();
+  store.put(key, blob);
+  return blob;
+}
+function previewBlob(f, size){
+  return storedBlob(`p|${verKey(f)}|${size}`, async ()=>{
+    const r = await gasQ('getPreview', f.id, size);
+    if(!r) throw new Error('表示用画像なし');
+    return new Blob([b64ToBytes(r.b64)], {type:r.mime});
+  });
+}
+function originalBlob(f){
+  return cached(`ob|${verKey(f)}`, ()=>storedBlob(`o|${verKey(f)}`, async ()=>{
+    const r = await gasQ('getOriginal', f.id);
+    return new Blob([b64ToBytes(r.b64)], {type:r.mime});
+  }));
+}
+// Drive の表示用画像（PDFは1ページ目）→ blob URL
+function previewUrlOf(f, size){
+  return cached(`p|${verKey(f)}|${size}`, async ()=>URL.createObjectURL(await previewBlob(f, size)));
+}
+// 元の画像 → blob URL
+function blobUrlOf(f){
+  return cached(`o|${verKey(f)}`, async ()=>URL.createObjectURL(await originalBlob(f)));
+}
+// 元のPDF → バイト列
+async function pdfBytesOf(f){
+  return new Uint8Array(await (await originalBlob(f)).arrayBuffer());
+}
+// フォルダから消えた・更新されたファイルの保存を捨てる
+function pruneCache(keep){
+  for(const [key, p] of dataCache){
+    if(keep.has(key.split('|')[1])) continue;
+    dataCache.delete(key);
+    if(key.startsWith('p|') || key.startsWith('o|')) p.then(u=>URL.revokeObjectURL(u), ()=>{});
+  }
+  if(listsReady) store.prune(keep);     // 一覧をすべて読めたときだけ端末の保存も整理
+}
+// 空いている時間に、PDFの元ファイルを先に読み込んでおく（全画面表示がすぐ開くように）
+let prefetchQueue = [], prefetching = false, listsReady = false;
+function prefetchPdfs(list){
+  const mb = (CONFIG.storage && CONFIG.storage.prefetchPdfMB) || 0;
+  if(!mb) return;
+  prefetchQueue = list.filter(f=>f.type==='pdf' && (!f.size || f.size <= mb*1024*1024));
+  if(prefetching) return;
+  prefetching = true;
+  (async ()=>{
+    while(prefetchQueue.length){
+      const f = prefetchQueue.shift();
+      if(viewer.classList.contains('open')){ prefetchQueue.unshift(f); await new Promise(r=>setTimeout(r, 5000)); continue; }
+      try{ await originalBlob(f); }catch(e){}
+      await new Promise(r=>setTimeout(r, 1500));
+    }
+    prefetching = false;
+  })();
+}
+async function imageUrlOf(f){
+  if(f.thumbOnly) return previewUrlOf(f, CONFIG.slideSize);
+  try{ return await blobUrlOf(f); }
+  catch(e){ return previewUrlOf(f, CONFIG.slideSize); }
+}
+async function renderPdfFirstPage(f, width){
+  const lib = await loadPdfJs();
+  const pdf = await lib.getDocument({data: (await pdfBytesOf(f)).slice(), isEvalSupported:false}).promise;
+  const page = await pdf.getPage(1);
+  const vp0 = page.getViewport({scale:1});
+  const vp = page.getViewport({scale: width/vp0.width});
+  const c = document.createElement('canvas');
+  c.width = vp.width; c.height = vp.height;
+  await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+  return c;
+}
+function addImg(box, url, alt){ const img = new Image(); img.alt = alt||''; img.src = url; box.appendChild(img); return img; }
+// サムネイル等を表示：preferOriginal=true なら元画像を優先（画像の場合）
+async function fillPreview(f, box, size, preferOriginal){
+  const tries = [];
+  if(f.type==='img'){
+    if(preferOriginal && !f.thumbOnly) tries.push(()=>blobUrlOf(f).then(u=>addImg(box,u,f.title)));
+    tries.push(()=>previewUrlOf(f,size).then(u=>addImg(box,u,f.title)));
+    if(!f.thumbOnly) tries.push(()=>blobUrlOf(f).then(u=>addImg(box,u,f.title)));
+  }else{
+    tries.push(()=>previewUrlOf(f,size).then(u=>addImg(box,u,f.title)));
+    tries.push(()=>renderPdfFirstPage(f, Math.min(size,1400)).then(c=>box.appendChild(c)));
+  }
+  for(const t of tries){ try{ await t(); return; }catch(e){} }
+  const p = document.createElement('div'); p.className='ph'; p.textContent = f.type==='pdf' ? 'PDF（タッチして開く）' : '画像を表示できません';
+  box.appendChild(p);
+}
+
+// 一覧の中身：カテゴリのキー → [{id,name,type,title,dateLabel,updated,thumbOnly}]
+const lists = {};
+let files = [];        // トップのスライドショー（全カテゴリ）
+let listError = '';
+let docCat = '', docFiles = [], docError = '';
+function parseName(name){
+  const base = name.replace(/\.[^.]+$/, '');
+  const m = base.match(/^(\d{4})(\d{2})(\d{2})_(.*)$/);
+  let title = base, dateLabel = '';
+  if(m){ dateLabel = `${m[1]}年${+m[2]}月${+m[3]}日`; title = m[4]; }
+  title = title.replace(/_/g,' ').trim();
+  return {name, title, dateLabel};
+}
+function toFiles(arr, cat){
+  return (arr||[]).map(it=>Object.assign(parseName(it.name), {id:it.id, type:it.type, updated:it.updated, size:it.size||0, thumbOnly:!!it.thumbOnly, cat}));
+}
+function catTitle(cat){ return (CONFIG.categories[cat] && CONFIG.categories[cat].title) || ''; }
+let bgFile = null;
+// どの一覧にも無くなったファイルの一時保存を捨てる
+function pruneAll(){
+  const keep = new Set();
+  Object.values(lists).forEach(l=>l.forEach(f=>keep.add(verKey(f))));
+  if(bgFile) keep.add(verKey(bgFile));
+  pruneCache(keep);
+}
+// 全カテゴリの一覧と背景写真（スライドショー用）
+async function refreshFiles(){
+  let res;
+  try{ res = await gas('listAll'); }
+  catch(e){ console.warn('[Drive] 一覧を取得できません', e); if(!files.length) listError = String(e.message||e); return files; }   // 通信できない間は前回の一覧のまま
+  if(!res || !res.ok){ listError = (res && res.reason) || '一覧を取得できません'; files = []; return files; }
+  listError = '';
+  Object.keys(CONFIG.categories).forEach(cat=>{ lists[cat] = toFiles(res.lists && res.lists[cat], cat); });
+  files = [];
+  (CONFIG.slideshow.categories || []).forEach(cat=>{ if(lists[cat]) files = files.concat(lists[cat]); });
+  bgFile = res.background || null;
+  listsReady = true;
+  pruneAll();
+  setBackground(res.background);
+  setTimeout(()=>prefetchPdfs([].concat(...Object.values(lists))), 15000);
+  renderHomePreviews();
+  return files;
+}
+// カテゴリの一覧（通信できない間は前回の一覧のまま）
+async function fetchList(cat){
+  try{
+    const res = await gas('listCategory', cat);
+    if(!res || !res.ok){ lists[cat] = []; return {files: [], error: (res && res.reason) || '一覧を取得できません'}; }
+    lists[cat] = toFiles(res.files, cat);
+    pruneAll();
+    return {files: lists[cat], error: ''};
+  }catch(e){
+    console.warn('[Drive] 一覧を取得できません', cat, e);
+    return {files: lists[cat] || [], error: lists[cat] ? '' : String(e.message||e)};
+  }
+}
+function emptyMessage(cat, error){
+  if(error) return esc(error);
+  if(!cat) return '掲示物は、ただいまありません。';
+  return `${esc(catTitle(cat))}は、ただいまありません。`;
+}
+async function loadDocs(cat){
+  const c = CONFIG.categories[cat];
+  const back = document.getElementById('evBack');
+  back.style.display = c.back ? '' : 'none';
+  if(c.back) back.dataset.go = c.back;
+  document.getElementById('evTitle').textContent = c.title;
+  document.getElementById('evCrumb').textContent = (c.crumb || c.title) + '　／　タッチすると全画面で表示します';
+  const grid = document.getElementById('evGrid');
+  if(docCat !== cat){ grid.innerHTML = '<div class="ev-empty" style="grid-column:1/-1">読み込み中…</div>'; }
+  docCat = cat;
+  const r = await fetchList(cat);
+  if(docCat !== cat || current !== 'docs:'+cat) return;     // 待っている間に別の画面へ移った
+  docFiles = r.files; docError = r.error;
+  buildSlides(false);                                     // 右側のスライドショーもこのフォルダの最新に
+  grid.innerHTML = '';
+  if(!docFiles.length){
+    grid.innerHTML = `<div class="ev-empty" style="grid-column:1/-1">${emptyMessage(cat, docError)}</div>`;
+    return;
+  }
+  const list = docFiles;
+  list.forEach((f,i)=>{
+    const card = document.createElement('div');
+    card.className = 'ev-card';
+    card.innerHTML = `<div class="ev-thumb"><span class="ev-kind">${f.type==='pdf'?'PDF':'画像'}</span></div>
+      <div class="ev-cap"><div class="ev-name"></div>${f.dateLabel?`<div class="ev-date">${esc(f.dateLabel)}</div>`:''}</div>`;
+    card.querySelector('.ev-name').textContent = f.title;
+    card.addEventListener('click', ()=>openViewer(list, i));
+    grid.appendChild(card);
+    fillPreview(f, card.querySelector('.ev-thumb'), CONFIG.thumbSize, false);
+  });
+}
+
+/* ---- 右半分のスライドショー ---- */
+let slIndex = -1, slTimer = null, slKey = '';
+let slCat = '';          // '' ＝トップ（全フォルダ）、それ以外＝そのフォルダだけ
+let slFiles = [];
+// refresh=false のときはサーバーに問い合わせず、手元の一覧で作り直す
+async function buildSlides(refresh){
+  if(viewer.classList.contains('open')) return;       // 全画面表示中は一覧を入れ替えない
+  if(refresh !== false) await refreshFiles();
+  if(slCat && !lists[slCat]) return;                   // まだ読み込んでいない：読み込み後に作り直す
+  const src = slCat ? lists[slCat] : files;
+  const err = slCat ? '' : listError;
+  const key = slCat + ':' + src.map(verKey).join('|') + '#' + err;
+  if(key===slKey) return;
+  slKey = key;
+  slFiles = src;
+  const files_ = src;
+  const frame = document.getElementById('slFrame');
+  frame.querySelectorAll('.sl-item,.sl-empty').forEach(n=>n.remove());
+  clearInterval(slTimer); slIndex = -1;
+  if(!files_.length){
+    const e = document.createElement('div'); e.className='sl-empty';
+    e.innerHTML = emptyMessage(slCat, err);
+    frame.appendChild(e);
+    ['slCat','slTitle','slDate','slDots','slCount'].forEach(id=>{ document.getElementById(id).textContent=''; });
+    return;
+  }
+  files_.forEach(f=>{
+    const it = document.createElement('div'); it.className='sl-item';
+    frame.insertBefore(it, frame.firstChild);
+    fillPreview(f, it, CONFIG.slideSize, true);
+  });
+  // 枚数が多いときは点の代わりに「3 / 20」と表示
+  document.getElementById('slDots').innerHTML = files_.length>1 && files_.length<=12 ? files_.map(()=>'<i></i>').join('') : '';
+  showSlide(0);
+  if(files_.length>1) slTimer = setInterval(()=>showSlide(slIndex+1), CONFIG.slideshow.seconds*1000);
+}
+function showSlide(n){
+  const items = [...document.querySelectorAll('.sl-item')].reverse();   // files と同じ順
+  if(!items.length) return;
+  slIndex = (n + items.length) % items.length;
+  items.forEach((it,i)=>it.classList.toggle('on', i===slIndex));
+  document.querySelectorAll('#slDots i').forEach((d,i)=>d.classList.toggle('on', i===slIndex));
+  const f = slFiles[slIndex];
+  document.getElementById('slCat').textContent = f ? catTitle(f.cat) : '';
+  document.getElementById('slTitle').textContent = f ? f.title : '';
+  document.getElementById('slCount').textContent = items.length>12 ? `${slIndex+1} / ${items.length}` : '';
+  document.getElementById('slDate').textContent = f ? f.dateLabel : '';
+}
+document.getElementById('slFrame').addEventListener('click', ()=>{ if(slFiles.length && slIndex>=0) openViewer(slFiles, slIndex); });
+
+/* ---- 全画面ビューア ---- */
+const viewer = document.getElementById('viewer');
+const vBody = document.getElementById('v-body');
+let vIndex = 0, vMode = 'fit', renderToken = 0, vFiles = [];
+
+function openViewer(list, i){ if(!list || !list[i]) return; vFiles = list; vIndex = i; vMode = 'fit'; viewer.classList.add('open'); renderViewer(); }
+function closeViewer(){ viewer.classList.remove('open'); vBody.innerHTML=''; renderToken++; }
+function stepViewer(d){ vIndex = (vIndex + d + vFiles.length) % vFiles.length; vMode='fit'; renderViewer(); }
+function showViewerImage(url, f){
+  vBody.className = vMode==='fit' ? 'fit' : '';
+  vBody.innerHTML = '';
+  const img = addImg(vBody, url, f.title);
+  if(vMode==='fit'){ img.style.maxHeight = '900px'; }
+  else{ img.style.width = '1500px'; img.style.maxWidth = 'none'; img.style.maxHeight = 'none'; }
+}
+async function renderViewer(){
+  const f = vFiles[vIndex]; const token = ++renderToken;
+  document.getElementById('vCat').textContent = catTitle(f.cat);
+  document.getElementById('vTitle').textContent = f.title;
+  document.getElementById('vCount').textContent = `${vIndex+1} / ${vFiles.length}`;
+  const modeBtn = document.getElementById('vMode');
+  const multi = vFiles.length > 1;
+  document.getElementById('vPrev').style.display = multi ? 'flex':'none';
+  document.getElementById('vNext').style.display = multi ? 'flex':'none';
+  vBody.scrollTop = 0;
+  modeBtn.style.display = '';
+  modeBtn.textContent = vMode==='fit' ? '文字を大きく' : '全体を表示';
+  vBody.className = 'fit';
+  vBody.innerHTML = '<div class="v-msg" style="margin:0">読み込み中…</div>';
+
+  if(f.type==='img'){
+    // 縦長のちらし等は「文字を大きく」で横幅いっぱいに拡大し、縦にスクロールして読めます
+    try{
+      const url = await imageUrlOf(f);
+      if(token!==renderToken) return;
+      showViewerImage(url, f);
+    }catch(e){
+      if(token!==renderToken) return;
+      vBody.innerHTML = '<div class="v-msg" style="margin:0">画像を表示できません</div>'; modeBtn.style.display = 'none';
+    }
+    return;
+  }
+  // PDF：まず表示用画像（1ページ目）をすぐ出し、pdf.js の準備ができたら全ページ表示に切り替え
+  let pdfShown = false;
+  previewUrlOf(f, CONFIG.slideSize).then(u=>{
+    if(token!==renderToken || pdfShown) return;
+    vBody.className = 'fit'; vBody.innerHTML = '';
+    const img = addImg(vBody, u, f.title); img.style.maxHeight = '900px';
+    const m = document.createElement('div'); m.className = 'v-loading'; m.textContent = '全ページを読み込み中…'; vBody.appendChild(m);
+  }).catch(()=>{});
+  try{
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({data: (await pdfBytesOf(f)).slice(), isEvalSupported:false}).promise;
+    if(token!==renderToken) return;
+    pdfShown = true;
+    vBody.className = vMode==='fit' ? 'fit' : '';
+    vBody.innerHTML = '';
+    const dpr = Math.max(1, window.devicePixelRatio||1);
+    for(let p=1; p<=pdf.numPages; p++){
+      const page = await pdf.getPage(p);
+      if(token!==renderToken) return;
+      const v0 = page.getViewport({scale:1});
+      const cssScale = vMode==='fit' ? (900 / v0.height) : (1500 / v0.width);
+      const vp = page.getViewport({scale: Math.min(cssScale*dpr*1.5, 4096/v0.width)});
+      const c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height;
+      c.style.width = (v0.width*cssScale)+'px';
+      c.style.height = (v0.height*cssScale)+'px';
+      vBody.appendChild(c);
+      await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+    }
+  }catch(e){
+    // pdf.js が使えない場合は Drive の表示用画像（1ページ目）
+    console.warn('[PDF]', e);
+    if(token!==renderToken) return;
+    try{
+      const url = await previewUrlOf(f, CONFIG.slideSize);
+      if(token!==renderToken) return;
+      vMode = 'fit'; showViewerImage(url, f);
+    }catch(e2){
+      if(token!==renderToken) return;
+      vBody.className = 'fit'; vBody.innerHTML = '<div class="v-msg" style="margin:0">PDFを表示できません</div>';
+    }
+    modeBtn.style.display = 'none';
+  }
+}
+document.getElementById('vClose').addEventListener('click', closeViewer);
+document.getElementById('vPrev').addEventListener('click', ()=>stepViewer(-1));
+document.getElementById('vNext').addEventListener('click', ()=>stepViewer(1));
+document.getElementById('vMode').addEventListener('click', ()=>{ vMode = vMode==='fit'?'wide':'fit'; renderViewer(); });
+
+/* =========================================================
+   無操作でトップへ自動復帰
+   ========================================================= */
+let idleTimer = null;
+function resetIdle(){
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(()=>{ if(current!=='home' || viewer.classList.contains('open')) go('home'); }, CONFIG.idleSeconds*1000);
+}
+['pointerdown','touchstart','mousemove','wheel','keydown','scroll'].forEach(ev=>window.addEventListener(ev, resetIdle, {passive:true, capture:true}));
+resetIdle();
+
+renderHomePreviews();
+buildSlides();
+setInterval(buildSlides, CONFIG.slideshow.reloadMin*60000);
+
+/* =========================================================
+   毎日 午前4時ごろに画面を読み直す（GitHub に保存した変更を反映するため）
+   ========================================================= */
+(function(){
+  const n = new Date(), t = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 4, Math.floor(Math.random()*10));
+  if(t <= n) t.setDate(t.getDate()+1);
+  setTimeout(()=>location.reload(), t - n);
+})();
+</script>
+</body>
+</html>
