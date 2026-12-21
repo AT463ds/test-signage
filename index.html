@@ -573,14 +573,10 @@ function renderTransitPreview(box){
   if(box.dataset.sig === sig) return;
   box.dataset.sig = sig; box.innerHTML = '';
   const ul = document.createElement('div'); ul.className = 'pv-rails';
-  /* 平常運転以外の路線のみ表示（全線平常なら1行の案内） */
+  /* 平常運転以外の路線のみ表示（全線平常なら何も表示しない） */
   const fetched = LINES.some((ln,i)=>railState[i]);
   const shown = LINES.map((ln,i)=>({ln, x: railState[i]})).filter(o=>o.x && o.x.cls !== 'ok');
-  if(!fetched || !shown.length){
-    const e = document.createElement('div'); e.className = 'pv-allok' + (fetched ? ' ok' : '');
-    e.textContent = fetched ? '全線 平常運転' : '運行情報を取得中…';
-    box.appendChild(e); return;
-  }
+  if(!fetched || !shown.length) return;      // 遅延などがないとき（取得前も）は何も表示しない
   shown.slice(0,3).forEach(({ln,x})=>{
     const r = document.createElement('div'); r.className = 'pv-rail';
     const nm = document.createElement('span'); nm.className = 'pv-rname'; nm.append(railMark(ln, 24), document.createTextNode(ln.name));
