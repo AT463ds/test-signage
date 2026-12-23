@@ -1,0 +1,22 @@
+/* =========================================================
+   正月デザインB「初日の出・富士と鶴」（12/26～12/30 と 1/4～1/15）
+   表示する期間は season.js で決めます。theme.css（通常デザイン）の上に重ねて使います。
+   画像は img フォルダの ny_b_～.svg です。
+   ========================================================= */
+:root{ --bar-bg:#13204A; --bar-line:#E8B04E;
+  --tile-a:#2A3C78; --tile-b:#151F48; --tile-line:rgba(242,196,109,.55); --tile-accent:#F2C46D;
+  --slide-bg:#1A2550; --muted:#3E4450; }
+.page{ --navy:#1F2C5C; --line:rgba(31,44,92,.35); }
+.subbar{ border-bottom:3px solid #E8B04E; }
+.ev-card{ border-color:rgba(31,44,92,.4); }
+.ev-cap{ border-top:3px solid #E8B04E; }
+.sl-cat{ background:#E07A2E; color:#fff; }
+#homeGrid > .tile.link:nth-child(-n+2)::after{ content:""; position:absolute; top:-3px; left:-22px; width:68px; height:41px;
+  background:url("img/ny_b_tile_cloud.svg") 0 0 / contain no-repeat; pointer-events:none; }
+#topbar{ background-image:url("img/ny_b_topbar.svg"); border-bottom-width:4px; }
+#topbar::after{ content:""; position:absolute; left:0; top:calc(100% + 3px); width:1920px; height:40px;
+  background:url("img/ny_b_strip.svg") 0 0 / 1920px 40px no-repeat; pointer-events:none; }
+#stage:not(.home) #topbar::after{ left:792px; width:1128px; background-position:-792px 0; }
+#stage.full #topbar::after{ display:none; }
+.sl-frame{ background-image:url("img/ny_b_frame_left.svg"), url("img/ny_b_frame_right.svg");
+  background-repeat:no-repeat; background-position:left 18px bottom 92px, right 18px bottom 92px; background-size:auto calc(100% - 120px); }

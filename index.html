@@ -277,8 +277,35 @@
 
   ::-webkit-scrollbar{width:0;height:0;}
 </style>
-<!-- 季節などで変える見た目（色・上部バーの画像）。無くても既定の色で表示します -->
+<!-- 通常デザインの見た目（色・上部バーの画像）。無くても既定の色で表示します -->
 <link rel="stylesheet" href="theme.css">
+<!-- 季節デザイン：season.js の期間に合わせて theme_～.css を theme.css の上に重ねます（無ければ通常デザイン） -->
+<script src="season.js"></script>
+<script>
+(function(){
+  const m = new URLSearchParams(location.search).get('date');       // 確認用：?date=2026-12-31
+  const testDate = /^\d{4}-\d{2}-\d{2}$/.test(m || '') ? m : '';
+  let link = null, shown = '', loading = '';
+  function cssOfToday(){
+    const day = testDate || new Date(Date.now() + 9*3600000).toISOString().slice(0, 10);   // 日本時間の日付
+    const s = (window.SIGNAGE_SEASONS || []).find(x => x.from <= day && day <= x.to);
+    return s && /^[\w-]+\.css$/.test(s.css) ? s.css : '';
+  }
+  function apply(){
+    const css = cssOfToday();
+    if(css === shown || (css && css === loading)) return;
+    if(!css){ if(link) link.remove(); link = null; shown = loading = ''; return; }
+    // 新しいデザインを読み終えてから前のデザインを外す。読めなければ今の表示のまま、1分後にやり直す
+    const n = document.createElement('link');
+    n.rel = 'stylesheet'; n.href = css; loading = css;
+    if('blocking' in n) n.setAttribute('blocking', 'render');       // 開いた直後に通常デザインが見えるのを防ぐ
+    n.onload = ()=>{ if(loading !== css){ n.remove(); return; } if(link) link.remove(); link = n; shown = css; loading = ''; };
+    n.onerror = ()=>{ n.remove(); if(loading === css) loading = ''; };
+    document.head.appendChild(n);
+  }
+  apply(); setInterval(apply, 60000);
+})();
+</script>
 </head>
 <body>
 <!-- 背景の透かし写真：画面全体（ステージの外側も含む）に表示 -->
