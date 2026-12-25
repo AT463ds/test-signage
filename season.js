@@ -10,5 +10,5 @@ window.SIGNAGE_SEASONS = [
   {name:'クリスマス', from:'2026-12-01', to:'2026-12-25', css:'theme_xmas.css'},
   {name:'正月B 初日の出・富士と鶴', from:'2026-12-26', to:'2026-12-31', css:'theme_newyear_b.css'},
   {name:'正月A 紅白・松竹梅',       from:'2027-01-01', to:'2027-01-03', css:'theme_newyear_a.css'},
-  {name:'正月B 初日の出・富士と鶴', from:'2027-01-04', to:'2027-01-15', css:'theme_newyear_b.css'}
+  {name:'正月B 初日の出・富士と鶴', from:'2027-01-04', to:'2027-01-11', css:'theme_newyear_b.css'}
 ];
