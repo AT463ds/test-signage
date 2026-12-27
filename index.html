@@ -153,16 +153,14 @@
   .tile.link.has-pv .tile-sub{margin-top:4px;font-size:15px;}
   .tile-pv{position:absolute;left:26px;right:26px;bottom:24px;top:108px;pointer-events:none;overflow:hidden;}
   .pv-row{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;will-change:transform;}
-  .pv-cell{position:relative;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;}
+  .pv-cell{position:relative;border-radius:8px;min-width:0;min-height:0;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;}
   .pv-cell.on{background:#ECE7DA;}
-  .pv-cell img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;}
-  /* 新着リボン「NEW」：掲示物の左上の角。大きさは font-size で変わります */
-  .nw{position:absolute;left:0;top:0;width:5em;height:5em;overflow:hidden;pointer-events:none;z-index:2;font-size:34px;line-height:1.2;}
-  .nw i{position:absolute;left:-1.6em;top:1.12em;width:6.8em;padding:.26em 0;transform:rotate(-45deg);text-align:center;
-    background:#D32F2F;color:#fff;font-style:normal;font-weight:700;letter-spacing:.08em;box-shadow:0 .08em .3em rgba(0,0,0,.4);}
-  .pv-cell .nw{font-size:12px;}
-  .ev-thumb .nw{font-size:26px;}
-  .ev-thumb.isnew .ev-kind{left:auto;right:16px;}
+  .pv-cell img{border-radius:8px;width:100%;height:100%;object-fit:cover;object-position:top center;display:block;}
+  /* 新着マーク「New」：赤い丸ラベル */
+  .nw{flex-shrink:0;background:#D32F2F;color:#fff;font-size:20px;font-weight:700;line-height:1.2;padding:6px 16px;border-radius:999px;letter-spacing:.04em;white-space:nowrap;}   /* 中央のタイトル欄 */
+  .nw:empty{display:none;}
+  .pv-cell .nw{position:absolute;left:5px;top:5px;font-size:12px;line-height:16px;padding:0 7px;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none;}   /* メニューボタンのプレビュー（各ページの一覧と同じ左上） */
+  .ev-thumb .nw{position:absolute;left:16px;top:16px;font-size:18px;padding:6px 14px;box-shadow:0 2px 6px rgba(0,0,0,.35);}   /* 各ページの一覧 */
   .pv-ph{font-size:14px;font-weight:700;color:#6B717D;}
   .pv-empty{height:100%;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px dashed rgba(217,194,143,.35);color:#AEB9CE;font-size:16px;}
   .pv-count{position:absolute;z-index:2;right:6px;bottom:6px;background:rgba(11,20,38,.82);color:#F6F2EA;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;}
@@ -200,7 +198,6 @@
   .ev-thumb{position:relative;height:360px;background:#ECE7DA;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;}
   .ev-thumb img, .ev-thumb canvas{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;}
   .ev-thumb .ph{align-self:center;color:var(--muted);font-size:24px;}
-  .ev-kind{position:absolute;left:16px;top:16px;background:rgba(18,32,58,.88);color:var(--ivory);font-size:18px;font-weight:700;padding:6px 14px;border-radius:999px;letter-spacing:.08em;}
   .ev-cap{padding:18px 20px 22px;}
   .ev-name{font-size:23px;font-weight:700;color:var(--navy);line-height:1.4;}
   .ev-date{margin-top:6px;font-size:18px;color:var(--muted);letter-spacing:.04em;}
@@ -385,7 +382,7 @@
   </section>
 
   <!-- 右半分：マンションイベントのスライドショー（タッチで全画面表示） -->
-  <div id="slides"><div class="sl-frame" id="slFrame"><div class="sl-cap"><div class="sl-cat" id="slCat"></div><div class="sl-title" id="slTitle"></div><div class="sl-date" id="slDate"></div><div class="sl-dots" id="slDots"></div><div class="sl-count" id="slCount"></div></div></div></div>
+  <div id="slides"><div class="sl-frame" id="slFrame"><div class="sl-cap"><div class="sl-cat" id="slCat"></div><div class="nw" id="slNew"></div><div class="sl-title" id="slTitle"></div><div class="sl-date" id="slDate"></div><div class="sl-dots" id="slDots"></div><div class="sl-count" id="slCount"></div></div></div></div>
 
   <!-- 出典（クレジット）：全画面表示以外のすべての画面の下端 -->
   <div id="footbar"></div>
@@ -580,7 +577,7 @@ function renderHomePreviews(step){
       const f = show[i];
       if(f){
         c.classList.add('on');
-        if(isNew(f)) c.appendChild(newRibbon());
+        if(isNew(f)) c.appendChild(newMark());
         const size = (CONFIG.homePreview && CONFIG.homePreview.size) || 320;
         previewUrlOf(f, size).catch(()=> f.type==='img' && !f.thumbOnly ? blobUrlOf(f) : Promise.reject())
           .then(u=>addImg(c, u, f.title), ()=>{ const t = document.createElement('span'); t.className='pv-ph'; t.textContent = f.type==='pdf' ? 'PDF' : '画像'; c.appendChild(t); });
@@ -1334,7 +1331,7 @@ let listError = '';
 let docCat = '', docFiles = [], docError = '';
 /* ファイル名：掲載開始日-掲載終了日_タイトル（日付は8桁。どちらも省略できます）
      20261226-20270105_タイトル ／ 20261226-99999999_タイトル（終了日が未定） ／ 20261226_タイトル ／ -20270105_タイトル ／ タイトル
-   ・開始日は、画面に出す日付・新着リボン・並び順に使います。先の日付でも表示します。
+   ・開始日は、画面に出す日付・新着マーク・並び順に使います。先の日付でも表示します。
    ・終了日は画面では使いません（片付け専用の GAS が archive フォルダへ移します）。 */
 function ymdOf(s){
   const m = String(s||'').normalize('NFKC').match(/^(\d{4})(\d{2})(\d{2})$/);
@@ -1366,19 +1363,8 @@ function isNew(f){
   const days = (Date.parse(today) - Date.parse(`${f.start.slice(0,4)}-${f.start.slice(4,6)}-${f.start.slice(6)}`)) / 86400000;
   return days >= 0 && days < NEW_DAYS;
 }
-function newRibbon(){
-  const e = document.createElement('span'); e.className = 'nw';
-  const i = document.createElement('i'); i.textContent = 'NEW'; e.appendChild(i);
-  return e;
-}
+function newMark(){ const e = document.createElement('span'); e.className = 'nw'; e.textContent = 'New'; return e; }
 function slideKey(f){ return verKey(f) + ':' + f.name + (isNew(f) ? ':n' : ''); }     // 名前や新着が変わったら作り直す
-// スライドショー：表示された掲示物（画像）の左上の角にリボンを合わせる
-function ribbonOnSlide(it){
-  const el = it.querySelector('img,canvas,.ph');
-  if(!el) return;
-  const put = ()=>{ const r = newRibbon(); r.style.left = el.offsetLeft + 'px'; r.style.top = el.offsetTop + 'px'; it.appendChild(r); };
-  if(el.tagName === 'IMG' && !el.complete) el.addEventListener('load', put, {once:true}); else put();
-}
 function catTitle(cat){ return (CONFIG.categories[cat] && CONFIG.categories[cat].title) || ''; }
 let bgFile = null;
 // どの一覧にも無くなったファイルの一時保存を捨てる
@@ -1448,11 +1434,11 @@ async function loadDocs(cat){
   list.forEach((f,i)=>{
     const card = document.createElement('div');
     card.className = 'ev-card';
-    card.innerHTML = `<div class="ev-thumb"><span class="ev-kind">${f.type==='pdf'?'PDF':'画像'}</span></div>
+    card.innerHTML = `<div class="ev-thumb"></div>
       <div class="ev-cap"><div class="ev-name"></div>${f.dateLabel?`<div class="ev-date">${esc(f.dateLabel)}</div>`:''}</div>`;
     card.querySelector('.ev-name').textContent = f.title;
     card.addEventListener('click', ()=>openViewer(list, i));
-    if(isNew(f)){ const th = card.querySelector('.ev-thumb'); th.classList.add('isnew'); th.appendChild(newRibbon()); }
+    if(isNew(f))card.querySelector('.ev-thumb').appendChild(newMark());
     grid.appendChild(card);
     fillPreview(f, card.querySelector('.ev-thumb'), CONFIG.thumbSize, false);
   });
@@ -1481,16 +1467,16 @@ async function buildSlides(refresh){
     const e = document.createElement('div'); e.className='sl-empty';
     e.innerHTML = emptyMessage(slCat, err);
     frame.appendChild(e);
-    ['slCat','slTitle','slDate','slDots','slCount'].forEach(id=>{ document.getElementById(id).textContent=''; });
+    ['slCat','slNew','slTitle','slDate','slDots','slCount'].forEach(id=>{ document.getElementById(id).textContent=''; });
     return;
   }
   files_.forEach(f=>{
     const it = document.createElement('div'); it.className='sl-item';
     frame.insertBefore(it, frame.firstChild);
-    fillPreview(f, it, CONFIG.slideSize, true).then(()=>{ if(isNew(f)) ribbonOnSlide(it); });
+    fillPreview(f, it, CONFIG.slideSize, true);
   });
   // 枚数が多いときは点の代わりに「3 / 20」と表示
-  document.getElementById('slDots').innerHTML = files_.length>1 && files_.length<=12 ? files_.map(()=>'<i></i>').join('') : '';
+  document.getElementById('slDots').innerHTML = files_.length>1 && files_.length<=6 ? files_.map(()=>'<i></i>').join('') : '';
   showSlide(0);
   if(files_.length>1) slTimer = setInterval(()=>showSlide(slIndex+1), CONFIG.slideshow.seconds*1000);
 }
@@ -1514,8 +1500,9 @@ function showSlide(n){
   document.querySelectorAll('#slDots i').forEach((d,i)=>d.classList.toggle('on', i===slIndex));
   const f = slFiles[slIndex];
   document.getElementById('slCat').textContent = f ? catTitle(f.cat) : '';
+  document.getElementById('slNew').textContent = f && isNew(f) ? 'New' : '';
   document.getElementById('slTitle').textContent = f ? f.title : '';
-  document.getElementById('slCount').textContent = items.length>12 ? `${slIndex+1} / ${items.length}` : '';
+  document.getElementById('slCount').textContent = items.length>6 ? `${slIndex+1} / ${items.length}` : '';
   document.getElementById('slDate').textContent = f ? f.dateLabel : '';
 }
 document.getElementById('slFrame').addEventListener('click', ()=>{ if(slFiles.length && slIndex>=0) openViewer(slFiles, slIndex); });
